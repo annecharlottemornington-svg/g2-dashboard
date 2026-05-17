@@ -1,0 +1,1589 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>G2 Implementation Dashboard · EMEA</title>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+:root {
+  --bg: #F5F4F0;
+  --surface: #FFFFFF;
+  --surface2: #EEEDE8;
+  --border: rgba(0,0,0,0.07);
+  --border-md: rgba(0,0,0,0.12);
+  --text: #18181A;
+  --text2: #6A6860;
+  --text3: #A09D96;
+  --ink: #18181A;
+  --s1: #1A4FA0;
+  --s1-bg: #EBF1FB;
+  --s1-mid: #3D74C7;
+  --s2: #2D7A4F;
+  --s2-bg: #E8F5EE;
+  --s2-mid: #449966;
+  --s3: #7B3FA0;
+  --s3-bg: #F3ECFB;
+  --s3-mid: #9B5DC0;
+  --red: #BF3327;
+  --red-bg: #FCECEA;
+  --amber: #9A5A0A;
+  --amber-bg: #FDF2E2;
+  --green: #2D7A4F;
+  --green-bg: #E8F5EE;
+  --r: 8px;
+  --rlg: 12px;
+  --mono: 'IBM Plex Mono', monospace;
+  --sans: 'IBM Plex Sans', sans-serif;
+}
+body { font-family: var(--sans); background: var(--bg); color: var(--text); font-size: 14px; line-height: 1.5; min-height: 100vh; }
+
+/* SHELL */
+.shell { display: grid; grid-template-columns: 230px 1fr; min-height: 100vh; }
+.sidebar {
+  background: var(--ink); color: #fff;
+  padding: 1.5rem 1rem 1rem;
+  position: sticky; top: 0; height: 100vh;
+  overflow-y: auto; display: flex; flex-direction: column; gap: 2px;
+}
+.logo { font-family: var(--mono); margin-bottom: 1.5rem; padding-bottom: 1rem; border-bottom: 0.5px solid rgba(255,255,255,0.1); }
+.logo-main { font-size: 15px; font-weight: 500; color: #fff; letter-spacing: 0.02em; }
+.logo-sub { font-size: 11px; color: rgba(255,255,255,0.4); margin-top: 2px; }
+.nav-section { font-size: 10px; letter-spacing: 0.1em; color: rgba(255,255,255,0.28); padding: 1rem 8px 0.3rem; font-weight: 500; text-transform: uppercase; }
+.nav-item {
+  display: flex; align-items: center; gap: 9px;
+  padding: 7px 10px; border-radius: var(--r);
+  cursor: pointer; font-size: 13px; color: rgba(255,255,255,0.55);
+  border: none; background: transparent; width: 100%; text-align: left;
+  transition: background 0.12s, color 0.12s; text-decoration: none;
+}
+.nav-item:hover { background: rgba(255,255,255,0.07); color: #fff; }
+.nav-item.active { background: rgba(255,255,255,0.11); color: #fff; font-weight: 500; }
+.nav-pip { width: 7px; height: 7px; border-radius: 50%; flex-shrink: 0; }
+.sidebar-foot { margin-top: auto; padding-top: 1rem; border-top: 0.5px solid rgba(255,255,255,0.1); font-size: 11px; color: rgba(255,255,255,0.28); line-height: 1.6; }
+
+.main { padding: 2rem; }
+.page { display: none; }
+.page.active { display: block; }
+.ph { margin-bottom: 1.5rem; }
+.ph h1 { font-size: 20px; font-weight: 600; margin-bottom: 3px; }
+.ph p { color: var(--text2); font-size: 13px; }
+
+/* METRIC CARDS */
+.mcards { display: grid; grid-template-columns: repeat(4,1fr); gap: 10px; margin-bottom: 1.25rem; }
+.mc { background: var(--surface); border: 0.5px solid var(--border); border-radius: var(--rlg); padding: 1rem 1.25rem; }
+.mc-label { font-size: 10px; font-weight: 500; text-transform: uppercase; letter-spacing: 0.07em; color: var(--text3); margin-bottom: 6px; }
+.mc-val { font-size: 26px; font-weight: 600; line-height: 1; margin-bottom: 3px; }
+.mc-sub { font-size: 11px; color: var(--text2); }
+.mc.red .mc-val { color: var(--red); }
+.mc.amber .mc-val { color: var(--amber); }
+.mc.green .mc-val { color: var(--green); }
+.mc.blue .mc-val { color: var(--s1); }
+
+/* STAGE LEGEND */
+.stage-legend { display: flex; gap: 8px; margin-bottom: 1.25rem; }
+.stage-chip {
+  display: flex; align-items: center; gap: 6px;
+  padding: 5px 12px; border-radius: 20px;
+  font-size: 12px; font-weight: 500; cursor: pointer;
+  border: 1.5px solid transparent; transition: all 0.15s;
+}
+.stage-chip.s1 { background: var(--s1-bg); color: var(--s1); border-color: var(--s1-bg); }
+.stage-chip.s1.active, .stage-chip.s1:hover { border-color: var(--s1); }
+.stage-chip.s2 { background: var(--s2-bg); color: var(--s2); border-color: var(--s2-bg); }
+.stage-chip.s2.active, .stage-chip.s2:hover { border-color: var(--s2); }
+.stage-chip.s3 { background: var(--s3-bg); color: var(--s3); border-color: var(--s3-bg); }
+.stage-chip.s3.active, .stage-chip.s3:hover { border-color: var(--s3); }
+.stage-chip.all { background: var(--surface2); color: var(--text2); }
+.stage-chip.all.active, .stage-chip.all:hover { background: var(--ink); color: #fff; }
+
+/* TABLE CARD */
+.tcard { background: var(--surface); border: 0.5px solid var(--border); border-radius: var(--rlg); overflow: hidden; }
+.tbar { display: flex; align-items: center; gap: 10px; padding: 11px 16px; border-bottom: 0.5px solid var(--border); flex-wrap: wrap; }
+.tbar-title { font-size: 13px; font-weight: 500; flex: 1; min-width: 120px; }
+.search { padding: 5px 10px; border-radius: 6px; border: 0.5px solid var(--border-md); background: var(--bg); font-size: 12px; color: var(--text); width: 160px; outline: none; font-family: var(--sans); }
+.search:focus { border-color: var(--text2); }
+.fbtn { padding: 4px 10px; border-radius: 20px; font-size: 12px; border: 0.5px solid var(--border-md); background: transparent; cursor: pointer; color: var(--text2); transition: all 0.12s; font-family: var(--sans); }
+.fbtn.active, .fbtn:hover { background: var(--ink); color: #fff; border-color: var(--ink); }
+.tscroll { overflow-x: auto; }
+table { width: 100%; border-collapse: collapse; }
+thead th { padding: 7px 12px; font-size: 10px; font-weight: 500; color: var(--text3); text-transform: uppercase; letter-spacing: 0.07em; text-align: left; border-bottom: 0.5px solid var(--border); white-space: nowrap; cursor: pointer; user-select: none; }
+thead th:hover { color: var(--text); }
+tbody tr { border-bottom: 0.5px solid var(--border); transition: background 0.1s; cursor: pointer; }
+tbody tr:last-child { border-bottom: none; }
+tbody tr:hover { background: var(--bg); }
+tbody td { padding: 9px 12px; font-size: 13px; vertical-align: middle; }
+
+/* PILLS */
+.pill { display: inline-flex; align-items: center; gap: 4px; padding: 2px 8px; border-radius: 20px; font-size: 11px; font-weight: 500; white-space: nowrap; }
+.pdot { width: 5px; height: 5px; border-radius: 50%; }
+.pill.red { background: var(--red-bg); color: var(--red); }
+.pill.amber { background: var(--amber-bg); color: var(--amber); }
+.pill.green { background: var(--green-bg); color: var(--green); }
+.pill.s1 { background: var(--s1-bg); color: var(--s1); }
+.pill.s2 { background: var(--s2-bg); color: var(--s2); }
+.pill.s3 { background: var(--s3-bg); color: var(--s3); }
+
+/* PROGRESS */
+.prog { display: flex; align-items: center; gap: 7px; }
+.progbg { flex: 1; height: 5px; background: var(--surface2); border-radius: 3px; overflow: hidden; min-width: 50px; }
+.progfill { height: 100%; border-radius: 3px; transition: width 0.3s; }
+.progval { font-size: 12px; font-weight: 500; min-width: 24px; font-family: var(--mono); }
+
+/* STAKEHOLDER */
+.sh-cell { display: flex; align-items: center; gap: 4px; }
+.sh-dot { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; }
+.sh-label { font-size: 11px; font-family: var(--mono); }
+
+/* PRIORITY BAND */
+.pband { display: inline-flex; align-items: center; gap: 5px; }
+.pband-bar { width: 28px; height: 8px; border-radius: 2px; }
+
+/* STAGE TIMELINE */
+.timeline { display: flex; flex-direction: column; gap: 0; }
+.tl-stage { border-radius: var(--r); overflow: hidden; margin-bottom: 8px; }
+.tl-header { display: flex; align-items: center; gap: 10px; padding: 9px 14px; font-size: 13px; font-weight: 500; }
+.tl-stage-num { font-family: var(--mono); font-size: 11px; opacity: 0.7; }
+.tl-items { padding: 0 14px 10px; background: rgba(0,0,0,0.02); }
+.tl-item { display: flex; align-items: flex-start; gap: 8px; padding: 6px 0; border-bottom: 0.5px solid rgba(0,0,0,0.06); font-size: 12px; }
+.tl-item:last-child { border-bottom: none; }
+.tl-check { width: 16px; height: 16px; border-radius: 50%; border: 1.5px solid; flex-shrink: 0; margin-top: 1px; display: flex; align-items: center; justify-content: center; font-size: 9px; }
+.tl-check.done { background: var(--green); border-color: var(--green); color: #fff; }
+.tl-check.pending { border-color: var(--amber); background: transparent; }
+.tl-check.missing { border-color: var(--red); background: transparent; }
+.tl-check.future { border-color: var(--text3); background: transparent; }
+.tl-day { font-family: var(--mono); font-size: 10px; color: var(--text3); white-space: nowrap; margin-left: auto; padding-left: 8px; }
+.tl-day.critical { color: var(--red); font-weight: 500; }
+
+/* MODAL */
+.overlay { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.45); z-index: 200; align-items: flex-start; justify-content: center; padding-top: 40px; overflow-y: auto; }
+.overlay.open { display: flex; }
+.modal { background: var(--surface); border-radius: var(--rlg); width: 720px; max-width: 95vw; margin-bottom: 40px; box-shadow: 0 24px 64px rgba(0,0,0,0.18); }
+.mhead { padding: 1.25rem 1.5rem; border-bottom: 0.5px solid var(--border); display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
+.mtitle { font-size: 17px; font-weight: 600; }
+.msub { font-size: 12px; color: var(--text2); margin-top: 3px; }
+.mclose { width: 28px; height: 28px; border-radius: 50%; border: 0.5px solid var(--border-md); background: transparent; cursor: pointer; font-size: 14px; color: var(--text2); display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+.mbody { padding: 1.25rem 1.5rem; }
+.msec { margin-bottom: 1.25rem; }
+.msec-title { font-size: 10px; font-weight: 500; text-transform: uppercase; letter-spacing: 0.08em; color: var(--text3); margin-bottom: 0.6rem; }
+
+/* BOTTLENECK */
+.stage-block { background: var(--surface); border: 0.5px solid var(--border); border-radius: var(--rlg); margin-bottom: 1rem; overflow: hidden; }
+.stage-block-header { display: flex; align-items: center; gap: 12px; padding: 1rem 1.25rem; border-bottom: 0.5px solid var(--border); }
+.stage-block-num { font-family: var(--mono); font-size: 11px; padding: 3px 8px; border-radius: 4px; font-weight: 500; }
+.stage-block-title { font-size: 14px; font-weight: 600; }
+.stage-block-window { font-size: 11px; font-family: var(--mono); color: var(--text3); margin-left: auto; }
+.bn-grid-inner { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px,1fr)); gap: 0; }
+.bn-cat { padding: 1rem 1.25rem; border-right: 0.5px solid var(--border); }
+.bn-cat:last-child { border-right: none; }
+.bn-cat-header { display: flex; align-items: center; gap: 7px; margin-bottom: 8px; }
+.bn-cat-dot { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; }
+.bn-cat-name { font-size: 12px; font-weight: 500; }
+.bn-cat-w { font-size: 10px; font-family: var(--mono); color: var(--text3); margin-left: auto; }
+.bn-sig { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; padding: 5px 0; border-bottom: 0.5px solid var(--border); font-size: 11px; color: var(--text2); }
+.bn-sig:last-child { border-bottom: none; }
+.bn-day { font-family: var(--mono); font-size: 10px; white-space: nowrap; flex-shrink: 0; }
+.bn-day.hot { color: var(--red); font-weight: 500; }
+
+/* WEIGHTS */
+.wcard { background: var(--surface); border: 0.5px solid var(--border); border-radius: var(--rlg); padding: 1.25rem; margin-bottom: 1rem; }
+.wrow { display: grid; grid-template-columns: 1fr 130px 44px; gap: 10px; align-items: center; padding: 8px 0; border-bottom: 0.5px solid var(--border); }
+.wrow:last-child { border-bottom: none; }
+.wlabel { font-size: 13px; display: flex; align-items: center; gap: 8px; }
+input[type=range] { width: 100%; accent-color: var(--ink); cursor: pointer; }
+.wval { font-family: var(--mono); font-size: 13px; font-weight: 500; text-align: right; }
+
+/* ── PLAYBOOK STYLES ── */
+.pb-banner { border-radius: var(--r); padding: 1rem 1.25rem; margin-bottom: 1rem; border-width: 1px; border-style: solid; }
+.pb-banner-rag { font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.1em; margin-bottom: 3px; }
+.pb-banner-account { font-size: 15px; font-weight: 600; margin-bottom: 3px; }
+.pb-banner-desc { font-size: 12px; opacity: 0.8; }
+
+.pb-qlinks { display: flex; gap: 6px; margin-bottom: 1rem; flex-wrap: wrap; }
+.pb-qlink {
+  display: inline-flex; align-items: center; gap: 5px;
+  padding: 6px 12px; border-radius: 6px; font-size: 12px; font-weight: 500;
+  text-decoration: none; border: 0.5px solid var(--border-md);
+  background: var(--surface); color: var(--text); cursor: pointer;
+  transition: background 0.12s; font-family: var(--sans);
+}
+.pb-qlink:hover { background: var(--surface2); }
+.pb-qlink.primary { background: var(--ink); color: #fff; border-color: var(--ink); }
+.pb-qlink.primary:hover { opacity: 0.88; }
+
+.pb-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 0; }
+.pb-cell { background: var(--bg); border-radius: var(--r); padding: 0.85rem 1rem; }
+.pb-cell-title { font-size: 10px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.07em; color: var(--text3); margin-bottom: 8px; }
+.pb-cell ul { list-style: none; padding: 0; }
+.pb-cell ul li { font-size: 11px; color: var(--text2); padding: 4px 0; border-bottom: 0.5px solid var(--border); display: flex; gap: 6px; align-items: flex-start; line-height: 1.4; }
+.pb-cell ul li:last-child { border-bottom: none; }
+.pb-cell ul li::before { content: '·'; color: var(--text3); flex-shrink: 0; margin-top: 1px; }
+
+.pb-contact { background: var(--bg); border-radius: var(--r); padding: 0.85rem 1rem; }
+.pb-contact-who { font-size: 13px; font-weight: 600; margin-bottom: 2px; }
+.pb-contact-how { font-size: 11px; color: var(--amber); font-weight: 500; margin-bottom: 8px; }
+.pb-contact-script { font-size: 11px; color: var(--text2); font-family: var(--mono); background: var(--surface); border-radius: 4px; padding: 8px 10px; line-height: 1.6; margin-bottom: 6px; white-space: pre-wrap; }
+.pb-contact-then { font-size: 10px; color: var(--text3); font-style: italic; }
+
+.pb-exec { background: var(--bg); border-radius: var(--r); padding: 0.85rem 1rem; }
+.pb-exec-when { font-size: 12px; font-weight: 600; margin-bottom: 5px; }
+.pb-exec-what { font-size: 11px; color: var(--text2); font-family: var(--mono); background: var(--surface); border-radius: 4px; padding: 6px 8px; margin-bottom: 6px; line-height: 1.5; }
+.pb-exec-trigger { font-size: 10px; color: var(--text3); margin-bottom: 2px; }
+
+.pb-risks { }
+.pb-risk-item { display: flex; gap: 10px; align-items: flex-start; padding: 7px 0; border-bottom: 0.5px solid var(--border); }
+.pb-risk-item:last-child { border-bottom: none; }
+.pb-risk-dot { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; margin-top: 3px; }
+.pb-risk-text { font-size: 12px; font-weight: 500; margin-bottom: 2px; }
+.pb-risk-reason { font-size: 11px; color: var(--text2); line-height: 1.4; }
+
+.pb-actions-list { display: flex; flex-direction: column; gap: 5px; }
+.pb-action { display: flex; gap: 10px; align-items: flex-start; padding: 8px 12px; border-radius: 6px; background: var(--bg); }
+.pb-action.p1 { border-left: 3px solid var(--red); }
+.pb-action.p2 { border-left: 3px solid var(--amber); }
+.pb-action.p3 { border-left: 3px solid var(--s1); }
+.pb-action-tf { font-family: var(--mono); font-size: 10px; color: var(--text3); flex-shrink: 0; width: 76px; padding-top: 2px; }
+.pb-action-title { font-size: 12px; font-weight: 500; margin-bottom: 2px; }
+.pb-action-detail { font-size: 11px; color: var(--text2); }
+
+/* AGENDA PAGE */
+.agenda-section { margin-bottom: 1.5rem; }
+.agenda-header { font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.08em; margin-bottom: 8px; display: flex; align-items: center; gap: 7px; }
+.agenda-item {
+  display: flex; gap: 12px; align-items: flex-start;
+  padding: 11px 14px; background: var(--surface);
+  border: 0.5px solid var(--border); border-radius: var(--r);
+  margin-bottom: 6px; cursor: pointer; transition: background 0.1s;
+}
+.agenda-item:hover { background: var(--bg); }
+.agenda-item-dot { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; margin-top: 4px; }
+.agenda-item-body { flex: 1; }
+.agenda-item-account { font-size: 13px; font-weight: 600; margin-bottom: 2px; }
+.agenda-item-action { font-size: 12px; color: var(--text2); margin-bottom: 3px; }
+.agenda-item-meta { font-size: 10px; color: var(--text3); font-family: var(--mono); }
+.agenda-mcards { display: grid; grid-template-columns: repeat(5,1fr); gap: 8px; margin-bottom: 1.5rem; }
+.agenda-mc { background: var(--surface); border: 0.5px solid var(--border); border-radius: var(--rlg); padding: 0.85rem 1rem; }
+.agenda-mc-label { font-size: 10px; font-weight: 500; text-transform: uppercase; letter-spacing: 0.06em; color: var(--text3); margin-bottom: 4px; }
+.agenda-mc-val { font-size: 22px; font-weight: 600; line-height: 1; }
+
+/* TOAST */
+.toast { position: fixed; bottom: 24px; left: 50%; transform: translateX(-50%); background: var(--ink); color: #fff; padding: 8px 18px; border-radius: 6px; font-size: 12px; z-index: 999; pointer-events: none; opacity: 0; transition: opacity 0.2s; }
+.toast.show { opacity: 1; }
+</style>
+</head>
+<body>
+<div class="shell">
+
+  <!-- SIDEBAR -->
+  <nav class="sidebar">
+    <div class="logo">
+      <div class="logo-main">G2 · EMEA IC</div>
+      <div class="logo-sub">Implementation console</div>
+    </div>
+    <div class="nav-section">Dashboard</div>
+    <button class="nav-item active" onclick="nav('agenda')">
+      <span class="nav-pip" style="background:#BF3327;"></span> Today's agenda
+    </button>
+    <button class="nav-item" onclick="nav('priority')">
+      <span class="nav-pip" style="background:rgba(255,255,255,0.3);"></span> Priority view
+    </button>
+    <button class="nav-item" onclick="nav('accounts')">
+      <span class="nav-pip" style="background:rgba(255,255,255,0.3);"></span> All accounts
+    </button>
+    <div class="nav-section">Framework</div>
+    <button class="nav-item" onclick="nav('stages')">
+      <span class="nav-pip" style="background:#3D74C7;"></span> 3-stage journey
+    </button>
+    <button class="nav-item" onclick="nav('weights')">
+      <span class="nav-pip" style="background:rgba(255,255,255,0.3);"></span> Scoring weights
+    </button>
+    <div class="nav-section">Quick links</div>
+    <a class="nav-item" href="https://mail.google.com" target="_blank">
+      <span class="nav-pip" style="background:rgba(255,255,255,0.3);"></span> Gmail
+    </a>
+    <a class="nav-item" id="sf-link" href="https://emea.salesforce.com" target="_blank">
+      <span class="nav-pip" style="background:rgba(255,255,255,0.3);"></span> Salesforce
+    </a>
+    <div class="sidebar-foot">
+      AC Mornington · IC EMEA<br>
+      40 accounts · 16 May 2026
+    </div>
+  </nav>
+
+  <!-- MAIN -->
+  <main class="main">
+
+    <!-- AGENDA PAGE -->
+    <div id="page-agenda" class="page active">
+      <div class="ph">
+        <h1>Today's agenda</h1>
+        <p>Prioritised actions across your portfolio · click any item to open the full playbook · 16 May 2026</p>
+      </div>
+      <div class="agenda-mcards" id="agenda-metrics"></div>
+      <div id="agenda-content"></div>
+    </div>
+
+    <!-- PRIORITY PAGE -->
+    <div id="page-priority" class="page">
+      <div class="ph">
+        <h1>Priority view</h1>
+        <p>Accounts ranked by risk index (health gap × account value). Stage 1 accounts carry a 1.3× boost.</p>
+      </div>
+      <div id="priority-metrics" class="mcards"></div>
+      <div class="stage-legend" id="stage-filter">
+        <button class="stage-chip all active" data-stage="all" onclick="setPStage('all')">All stages</button>
+        <button class="stage-chip s1" data-stage="1" onclick="setPStage('1')">Stage 1 · Days 1–30</button>
+        <button class="stage-chip s2" data-stage="2" onclick="setPStage('2')">Stage 2 · Days 31–60</button>
+        <button class="stage-chip s3" data-stage="3" onclick="setPStage('3')">Stage 3 · Days 61–90</button>
+      </div>
+      <div id="critical-block" style="margin-bottom:1.25rem;">
+        <div style="font-size:11px;font-weight:500;text-transform:uppercase;letter-spacing:0.07em;color:var(--red);margin-bottom:8px;display:flex;align-items:center;gap:6px;">
+          <span style="display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--red);"></span>
+          Stage 1 critical window · Days 1–30 · Foundation tasks must close here
+        </div>
+        <div class="tcard">
+          <div class="tscroll"><table id="critical-table">
+            <thead><tr>
+              <th>Account</th><th>Stage</th><th>Day</th><th>Health</th>
+              <th>Stakeholders</th><th>CRM</th><th>Reviews</th><th>Value</th><th>Risk index ↓</th>
+            </tr></thead>
+            <tbody></tbody>
+          </table></div>
+        </div>
+      </div>
+      <div style="font-size:11px;font-weight:500;text-transform:uppercase;letter-spacing:0.07em;color:var(--text3);margin-bottom:8px;">Full portfolio · sorted by risk index</div>
+      <div class="tcard">
+        <div class="tscroll"><table id="priority-table">
+          <thead><tr>
+            <th>Account</th><th>Stage</th><th>Day</th><th>Health</th>
+            <th>Stakeholders</th><th>CRM</th><th>Reviews</th><th>Value</th><th>Risk index ↓</th>
+          </tr></thead>
+          <tbody></tbody>
+        </table></div>
+      </div>
+    </div>
+
+    <!-- ALL ACCOUNTS PAGE -->
+    <div id="page-accounts" class="page">
+      <div class="ph">
+        <h1>All accounts</h1>
+        <p>Full portfolio · filter by stage or status · click any row for the playbook</p>
+      </div>
+      <div class="tcard">
+        <div class="tbar">
+          <span class="tbar-title">40 accounts</span>
+          <input class="search" type="text" placeholder="Search…" id="acct-search" oninput="renderAccounts()">
+          <div style="display:flex;gap:5px;" id="acct-filters">
+            <button class="fbtn active" data-f="all" onclick="setAF('all')">All</button>
+            <button class="fbtn" data-f="critical" onclick="setAF('critical')">Critical</button>
+            <button class="fbtn" data-f="at-risk" onclick="setAF('at-risk')">At risk</button>
+            <button class="fbtn" data-f="on-track" onclick="setAF('on-track')">On track</button>
+            <button class="fbtn" data-f="s1" onclick="setAF('s1')">Stage 1</button>
+            <button class="fbtn" data-f="s2" onclick="setAF('s2')">Stage 2</button>
+            <button class="fbtn" data-f="s3" onclick="setAF('s3')">Stage 3</button>
+          </div>
+        </div>
+        <div class="tscroll"><table id="accts-table">
+          <thead><tr>
+            <th onclick="aSort('name')">Account ↕</th>
+            <th onclick="aSort('stage')">Stage ↕</th>
+            <th onclick="aSort('status')">Status ↕</th>
+            <th onclick="aSort('day')">Day ↕</th>
+            <th>Health</th>
+            <th>Stakeholders</th>
+            <th onclick="aSort('crmLive')">CRM ↕</th>
+            <th onclick="aSort('reviewCount')">Reviews ↕</th>
+            <th onclick="aSort('value')">Value ↕</th>
+            <th onclick="aSort('riskIdx')">Risk index ↕</th>
+          </tr></thead>
+          <tbody></tbody>
+        </table></div>
+      </div>
+    </div>
+
+    <!-- STAGES PAGE -->
+    <div id="page-stages" class="page">
+      <div class="ph">
+        <h1>3-stage implementation journey</h1>
+        <p>MECE bottleneck categories mapped across stages · ⚡ marks first-30-day critical signals · portfolio averages shown per category</p>
+      </div>
+      <div id="stages-content"></div>
+    </div>
+
+    <!-- WEIGHTS PAGE -->
+    <div id="page-weights" class="page">
+      <div class="ph">
+        <h1>Scoring weights</h1>
+        <p>Adjust category weights. Total should equal 100. Stage 1 accounts apply a 1.4× multiplier on Stage 1 categories.</p>
+      </div>
+      <div class="wcard" id="wcard"></div>
+      <p style="font-size:12px;color:var(--text3);margin-top:0.5rem;">Integration activation carries the highest weight (30%) as the primary renewal predictor. Review generation minimum is 25 reviews — reflected as a hard threshold in health scoring.</p>
+    </div>
+
+  </main>
+</div>
+
+<!-- MODAL -->
+<div class="overlay" id="overlay" onclick="maybeClose(event)">
+  <div class="modal" onclick="event.stopPropagation()">
+    <div class="mhead">
+      <div>
+        <div class="mtitle" id="m-title"></div>
+        <div class="msub" id="m-sub"></div>
+      </div>
+      <button class="mclose" onclick="closeModal()">✕</button>
+    </div>
+    <div class="mbody" id="m-body"></div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+// ─── CONFIG ───────────────────────────────────────────────────────────────────
+const CONFIG = {
+  userEmail: 'annecharlotte.mornington@gmail.com',
+  userName: 'Anne-Charlotte',
+  sfBaseUrl: 'https://emea.salesforce.com', // update with your actual SF org URL
+};
+
+function emailLink(a, subject, body) {
+  const s = encodeURIComponent(subject || 'G2 Implementation · ' + a.name);
+  const b = encodeURIComponent(body || 'Hi,\n\nFollowing up on the G2 implementation for ' + a.name + ' (Day ' + a.day + '/90, Stage ' + a.stage + ').\n\n');
+  return 'https://mail.google.com/mail/?view=cm&fs=1&su=' + s + '&body=' + b;
+}
+
+function sfLink(a) {
+  return CONFIG.sfBaseUrl + '/search#q=' + encodeURIComponent(a.name) + '&type=Account';
+}
+
+// ─── CATEGORIES ───────────────────────────────────────────────────────────────
+const CATS = [
+  {
+    id:'gap', label:'Stakeholder mapping', color:'#BF3327', stage:1, weight:20,
+    note:'The buyer is never the activator. Every decision-maker must be identified and engaged in the first 10 days.',
+    signals:[
+      {label:'Champion identified and confirmed in G2 platform', day:1, hot:true},
+      {label:'IT lead identified and intro call booked', day:5, hot:true},
+      {label:'Executive sponsor name confirmed', day:5, hot:true},
+      {label:'Full stakeholder map: exec, champion, IT, ops, marketing', day:10, hot:true},
+      {label:'Internal sponsor re-confirmed at day 30 check-in', day:30, hot:true},
+    ]
+  },
+  {
+    id:'integ', label:'Integration activation', color:'#1A4FA0', stage:1, weight:30,
+    note:'CRM integration is the single strongest renewal predictor. Must be scoped day 5 and live by day 30.',
+    signals:[
+      {label:'CRM integration scoped and agreed (Salesforce / HubSpot)', day:5, hot:true},
+      {label:'Native CRM integration live — intent data flowing', day:30, hot:true},
+      {label:'LinkedIn integration configured', day:45, hot:false},
+      {label:'Intent records visible inside CRM', day:35, hot:false},
+      {label:'Active integrations ≥50% of agreed scope', day:60, hot:false},
+    ]
+  },
+  {
+    id:'expect', label:'Expectation reset', color:'#7B3FA0', stage:1, weight:10,
+    note:'Sales overpromising is structural. SOW must be signed day 1 and any gap addressed within 5 days.',
+    signals:[
+      {label:'SOW / magic milestones signed by client', day:1, hot:true},
+      {label:'Sales-to-product gap identified and re-framed', day:5, hot:true},
+      {label:'Client sentiment pulse ≥3/5 at day 30', day:30, hot:true},
+    ]
+  },
+  {
+    id:'adopt', label:'Use case activation', color:'#2D7A4F', stage:2, weight:20,
+    note:'At least one concrete use case agreed by day 10 and live by day 60.',
+    signals:[
+      {label:'At least 1 use case agreed and documented', day:10, hot:false},
+      {label:'First use case live (ad retargeting or account scoring)', day:60, hot:false},
+      {label:'Weekly login frequency ≥2/week by champion', day:0, hot:false},
+      {label:'Intent data used in a real campaign or decision', day:60, hot:false},
+      {label:'Client sentiment pulse ≥4/5 at day 60', day:60, hot:false},
+    ]
+  },
+  {
+    id:'review', label:'Review generation', color:'#A05C0A', stage:2, weight:15,
+    note:'Reviews are the G2 flywheel. Minimum threshold is 25 reviews.',
+    signals:[
+      {label:'G2 profile optimisation completed', day:15, hot:false},
+      {label:'Review campaign sent (email + in-app + gift card)', day:20, hot:false},
+      {label:'25 reviews received (minimum threshold)', day:60, hot:false},
+      {label:'Review cadence agreed for post-handoff', day:80, hot:false},
+    ]
+  },
+  {
+    id:'deep', label:'Deep product value', color:'#7B3FA0', stage:3, weight:5,
+    note:'Stage 3 is about moving from setup to embedded value — live campaigns, multi-integration scoring, measurable pipeline influence.',
+    signals:[
+      {label:'Live campaign using intent data confirmed', day:70, hot:false},
+      {label:'Multi-signal account scoring in CRM active', day:75, hot:false},
+      {label:'Outbound team using G2 intent for call timing', day:80, hot:false},
+      {label:'Churn mitigation or expansion use case identified', day:85, hot:false},
+      {label:'ROI / pipeline influence metric agreed with client', day:85, hot:false},
+    ]
+  },
+];
+
+let weights = CATS.map(c => c.weight);
+
+// ─── DATA ─────────────────────────────────────────────────────────────────────
+const NAMES = [
+  'Thales','Société Générale','Veeva Systems','Snowflake','Zuora','Mimecast',
+  'Temenos','Micro Focus','AVEVA','Sage Group','Spectris','Idox Group',
+  'Kainos Group','Gamma Comms','Bytes Technology','FDM Group','Keywords Studios',
+  'GB Group','Essentra','Vitec Group','Diploma PLC','Oxford Instruments',
+  'XP Power','Solid State','discoverIE','Volex','Renold','Vianet Group',
+  'TechTarget','Crimson Tide','Brady PLC','Autins Group','Filtronic','Cohort PLC',
+  'CML Microsystems','Calnex Solutions','Inchcape','Serco Group','Aveva Digital','Kainos'
+];
+const SECTORS = ['FinTech','SaaS','Enterprise Tech','MedTech','CleanTech','MarTech','CyberSec','Data & Analytics'];
+const CSMS = ['Oliver K.','Coralie M.','Charlie T.','Andrew L.'];
+
+function sr(seed,min,max){ const x=Math.sin(seed+1)*99991; return min+Math.floor((x-Math.floor(x))*(max-min+1)); }
+
+function makeAccount(i){
+  const day = sr(i*7+1,1,88);
+  const stage = day<=30?1:day<=60?2:3;
+  const value = sr(i*13+3,45,280);
+  const sector = SECTORS[i%SECTORS.length];
+  const scores = CATS.map((cat,ci)=>{
+    let s = sr(i*17+ci*31+7,15,92);
+    if(day<20 && (cat.id==='adopt'||cat.id==='review'||cat.id==='deep')) s=Math.min(s,30);
+    if(day<10 && cat.id==='integ') s=Math.min(s,20);
+    if(day<60 && cat.id==='deep') s=Math.min(s,25);
+    if(i%7===0) s=Math.min(s,42);
+    return s;
+  });
+  const shMap = sr(i*19+13,0,4);
+  const crmLive = sr(i*23+11,0,9) > 4 || day > 40;
+  const reviewCount = day<15 ? 0 : Math.min(sr(i*29+5,0,30), day<30?8:30);
+  const useCases = sr(i*37+3,0,3);
+  const sentiment = sr(i*43+7,1,5);
+  const logins = sr(i*41+9,0,6);
+  const campaignLive = day>65 && sr(i*53+7,0,3)>1;
+  return {
+    id:i,
+    name:NAMES[i%NAMES.length]+(i>=NAMES.length?' '+String.fromCharCode(65+Math.floor(i/NAMES.length)):''),
+    sector, day, stage, value, scores,
+    shMap, crmLive, reviewCount, useCases, sentiment, logins, campaignLive,
+    csm:CSMS[i%4]
+  };
+}
+
+const ACCTS = Array.from({length:40},(_,i)=>makeAccount(i));
+
+// ─── SCORING ─────────────────────────────────────────────────────────────────
+function health(a){
+  let num=0, den=0;
+  a.scores.forEach((s,i)=>{
+    let w=weights[i]/100;
+    if(a.stage===1 && CATS[i].stage===1) w*=1.4;
+    if(CATS[i].id==='review'){
+      if(a.reviewCount<25) s=Math.min(s,Math.round(s*(a.reviewCount/25)));
+    }
+    num+=s*w; den+=100*w;
+  });
+  return Math.round((num/den)*100);
+}
+
+function riskIdx(a){
+  const h=health(a);
+  const boost = a.stage===1 ? 1.3 : 1;
+  return Math.round(((100-h)*a.value/10)*boost);
+}
+
+function status(h){ return h>=68?'on-track':h>=38?'at-risk':'critical'; }
+
+function statusPill(h){
+  const s=status(h);
+  if(s==='on-track') return '<span class="pill green"><span class="pdot" style="background:var(--green)"></span>On track</span>';
+  if(s==='at-risk')  return '<span class="pill amber"><span class="pdot" style="background:var(--amber)"></span>At risk</span>';
+  return '<span class="pill red"><span class="pdot" style="background:var(--red)"></span>Critical</span>';
+}
+
+function stagePill(s){
+  if(s===1) return '<span class="pill s1">Stage 1</span>';
+  if(s===2) return '<span class="pill s2">Stage 2</span>';
+  return '<span class="pill s3">Stage 3</span>';
+}
+
+function barCol(h){ return h>=68?'var(--green)':h>=38?'var(--amber)':'var(--red)'; }
+
+function shCell(a){
+  const labels=['None','Champion','+ IT lead','+ Exec','Full map'];
+  const colors=['var(--red)','var(--amber)','var(--amber)','#2D7A4F','#1A4FA0'];
+  const c=colors[Math.min(a.shMap,4)];
+  const l=labels[Math.min(a.shMap,4)];
+  return '<div class="sh-cell"><span class="sh-dot" style="background:'+c+';"></span><span class="sh-label" style="color:'+c+';">'+l+'</span></div>';
+}
+
+function reviewCell(a){
+  const pct=Math.min(a.reviewCount/25,1);
+  const c=a.reviewCount>=25?'var(--green)':a.reviewCount>=10?'var(--amber)':'var(--red)';
+  return '<div class="prog" style="min-width:80px;"><div class="progbg"><div class="progfill" style="width:'+Math.round(pct*100)+'%;background:'+c+';"></div></div><span class="progval" style="color:'+c+';">'+a.reviewCount+'/25</span></div>';
+}
+
+function crmCell(a){
+  return a.crmLive
+    ? '<span class="pill green" style="font-size:10px;">Live</span>'
+    : a.day>30
+      ? '<span class="pill red" style="font-size:10px;">Overdue</span>'
+      : '<span class="pill amber" style="font-size:10px;">Pending</span>';
+}
+
+function riskCell(r, stage){
+  const maxR=200;
+  const w=Math.min(Math.round(r/maxR*100),100);
+  const c=r>120?'var(--red)':r>60?'var(--amber)':'var(--green)';
+  const boost=stage===1?' ⚡':'';
+  return '<div class="pband"><div class="pband-bar" style="background:'+c+';opacity:0.85;width:'+Math.max(w,8)+'px;"></div><span style="font-family:var(--mono);font-size:12px;font-weight:500;color:'+c+';">'+r+boost+'</span></div>';
+}
+
+function progRow(h){
+  return '<div class="prog"><div class="progbg"><div class="progfill" style="width:'+h+'%;background:'+barCol(h)+';"></div></div><span class="progval">'+h+'</span></div>';
+}
+
+// ─── PLAYBOOK ─────────────────────────────────────────────────────────────────
+function getPlaybook(a, h, r) {
+  const st = status(h);
+  const stage = a.stage;
+  const day = a.day;
+
+  // What I know
+  const know = [];
+  know.push('Day ' + day + '/90 · Stage ' + stage + ' · ' + (st === 'critical' ? 'CRITICAL — immediate action' : st === 'at-risk' ? 'AT RISK — monitor closely' : 'ON TRACK — maintain cadence'));
+  know.push('Health score ' + h + '/100 · Risk index ' + r + (stage === 1 ? ' ⚡ (Stage 1 urgency boost)' : ''));
+  know.push('Stakeholders: ' + ['No contacts identified','Champion only','Champion + IT lead','Champion + IT + Exec sponsor','Full map confirmed'][Math.min(a.shMap,4)]);
+  know.push('CRM integration: ' + (a.crmLive ? 'Live and flowing' : day > 30 ? 'OVERDUE — missed Day 30 deadline' : 'Not yet live (Day ' + day + '/30)'));
+  know.push('Reviews: ' + a.reviewCount + '/25 minimum · ' + (a.reviewCount >= 25 ? 'threshold met' : a.reviewCount >= 10 ? 'on track but push harder' : 'campaign urgently needed'));
+  know.push('Use cases: ' + a.useCases + ' agreed · Sentiment: ' + a.sentiment + '/5 · Logins: ' + a.logins + '/week');
+  if (a.campaignLive) know.push('Live campaign confirmed — intent data in active use');
+
+  // What I need to find out
+  const findOut = [];
+  if (a.shMap < 1) findOut.push('Who is the champion? Get a name from the AE today — nothing moves without one.');
+  if (a.shMap < 2 && day > 5) findOut.push('Who is the IT lead / technical owner? Name + intro call needed before CRM can be scoped.');
+  if (a.shMap < 3 && (stage >= 2 || day > 15)) findOut.push('Is the executive sponsor confirmed and engaged? Do they know what good looks like at Day 60/90?');
+  if (!a.crmLive && day > 10) findOut.push('What is blocking CRM? IT bandwidth, access permissions, or a decision that hasn\'t been made?');
+  if (a.reviewCount < 10 && day > 20) findOut.push('Has the review campaign launched? What is the open rate and conversion so far?');
+  if (a.useCases === 0 && day > 15) findOut.push('What use case did the client buy for? Is that still the priority, or has it shifted?');
+  if (a.sentiment < 3) findOut.push('Why is sentiment ' + a.sentiment + '/5? Product gap, expectation mismatch, or a relationship issue?');
+  if (!a.campaignLive && stage === 3) findOut.push('Why is no campaign live at Stage 3? Skill gap, resource gap, or data quality issue?');
+  if (findOut.length === 0) findOut.push('All key signals healthy. Confirm Stage ' + Math.min(stage + 1, 3) + ' plan and ROI metric with champion.');
+
+  // Who to contact first
+  let contact = {};
+  if (a.shMap < 1) {
+    contact = {
+      who: 'Your AE / deal owner — internal first',
+      how: 'Slack or call today before any client contact',
+      script: '"Quick one — who is the day-to-day implementation champion at ' + a.name + '? I need a name and intro before I can kick things off. Can you intro me today?"',
+      then: 'Book champion intro call within 24hrs of getting the name.'
+    };
+  } else if (!a.crmLive && day > 30 && a.shMap >= 2) {
+    contact = {
+      who: 'IT Lead — direct contact, bypass champion',
+      how: 'Email + calendar invite within 24hrs',
+      script: '"Hi [IT Lead], I\'m Anne-Charlotte from G2. We have a CRM integration scoped for ' + a.name + ' that\'s past our Day 30 target. Can we get 30 mins this week to unblock it? I\'ll send a technical spec today to prep."',
+      then: 'Loop champion in after — frame as "I escalated directly to unblock you so you don\'t have to chase IT."'
+    };
+  } else if (st === 'critical') {
+    contact = {
+      who: 'Champion — call, not email',
+      how: 'Phone call today — email gets buried when things are critical',
+      script: '"Hi [Champion], it\'s Anne-Charlotte from G2. I want to make sure we hit your Day ' + (stage === 1 ? 30 : stage === 2 ? 60 : 90) + ' milestones. I have a couple of things I\'d like to unblock together — can we get 30 minutes this week?"',
+      then: 'Send a written summary email within 2hrs: what you discussed, who owns what, by when.'
+    };
+  } else if (st === 'at-risk') {
+    contact = {
+      who: 'Champion — structured email with a specific ask',
+      how: 'Email with a deadline — clear, calm, not alarming',
+      script: 'Subject: ' + a.name + ' · [milestone] · confirm by [date]\n\n"Hi [Champion], quick one — we need to confirm [milestone] by [date] to keep you on track for [outcome]. Can you loop in [IT / exec] this week? Happy to send details today."',
+      then: 'If no reply in 48hrs, escalate to a phone call.'
+    };
+  } else {
+    contact = {
+      who: 'Champion — next scheduled check-in',
+      how: 'Existing cadence call — no need to create urgency',
+      script: 'Use the next call to brief on Stage ' + Math.min(stage + 1, 3) + ' expectations and confirm the ROI metric you\'ll both use at handoff. Good moment to ask for a testimonial.',
+      then: 'Send a brief green-status update to the exec sponsor — builds relationship capital before you need it.'
+    };
+  }
+
+  // Exec comms
+  const topGaps = [];
+  if (!a.crmLive && day > 30) topGaps.push('CRM overdue');
+  if (a.shMap < 3) topGaps.push('exec sponsor not confirmed');
+  if (a.reviewCount < 10 && day > 30) topGaps.push('reviews critically low');
+  if (a.sentiment < 3) topGaps.push('sentiment ' + a.sentiment + '/5');
+
+  let execComms = {};
+  if (st === 'critical') {
+    execComms = {
+      when: 'TODAY — flag to your manager before EOD',
+      whenColor: 'var(--red)',
+      what: '"' + a.name + ' is RED at Day ' + day + '/90. Health ' + h + '. Key gaps: ' + (topGaps.length ? topGaps.join(', ') : 'multiple signals declining') + '. Calling champion today. If no movement in 72hrs, account exec needs to be involved."',
+      threshold: 'No movement in 72hrs → escalate to account executive immediately.',
+      external: stage >= 2 ? 'Offer a G2 VP/Director call to client — signals commitment and can reset the relationship.' : 'Hold on external exec escalation until Day 20 to avoid alarming client prematurely.'
+    };
+  } else if (st === 'at-risk') {
+    execComms = {
+      when: 'End of this week — internal flag only',
+      whenColor: 'var(--amber)',
+      what: '"' + a.name + ' is AMBER at Day ' + day + '/90. Monitoring closely. I\'ve [called / emailed / escalated to IT]. If no progress by [date + 5 days], I\'ll loop you in."',
+      threshold: 'Still amber after 5 days of active intervention → escalate to account exec.',
+      external: 'Keep this internal until your actions have had 5 days to land. Don\'t create client anxiety.'
+    };
+  } else {
+    const nextMs = stage === 1 ? 'Day 30 QBR' : stage === 2 ? 'Day 60 milestone review' : 'Day 90 handoff';
+    execComms = {
+      when: nextMs + ' — positive update, no escalation',
+      whenColor: 'var(--green)',
+      what: '"' + a.name + ' is GREEN at Day ' + day + '/90. Health ' + h + '. Wins: ' + (a.crmLive ? 'CRM live' : '') + (a.reviewCount >= 25 ? ', reviews at threshold' : '') + (a.useCases > 0 ? ', use case active' : '') + '. On track."',
+      threshold: 'No escalation needed — use as internal reference for best practice.',
+      external: 'Ask champion if they\'d be open to a case study or testimonial. Best timing is when sentiment is high.'
+    };
+  }
+
+  // Real risk
+  const risk = [];
+  if (!a.crmLive && day > 20) {
+    risk.push({level:'red', text:'No CRM integration', reason:'The #1 renewal predictor. Without intent data flowing into the client\'s CRM, the ROI story is theoretical and churn probability triples at renewal.'});
+  }
+  if (a.shMap < 2 && (stage >= 2 || day > 15)) {
+    risk.push({level:'red', text:'No IT lead engaged', reason:'CRM integration cannot be scoped without technical ownership. Every day without this delays the most critical milestone.'});
+  } else if (a.shMap < 3 && (stage >= 2 || day > 20)) {
+    risk.push({level:'amber', text:'Executive sponsor not confirmed', reason:'Renewals are signed by execs. If the sponsor doesn\'t know what G2 delivered, champion advocacy won\'t protect the budget.'});
+  }
+  if (a.reviewCount < 25 && day > 50) {
+    risk.push({level:'amber', text:'Below 25-review threshold', reason:'Reviews power the G2 flywheel. Below threshold = client can\'t see full platform value and has a weaker renewal case.'});
+  }
+  if (a.sentiment < 3) {
+    risk.push({level:'red', text:'Client sentiment ' + a.sentiment + '/5 — gap not addressed', reason:'Low sentiment at this stage signals a sales-to-product gap that hasn\'t been re-framed. Left unaddressed, it becomes a detractor at renewal or a competitor\'s opening.'});
+  }
+  if (a.useCases === 0 && day > 30) {
+    risk.push({level:'amber', text:'No live use case', reason:'"We were going to use it for X but never got there" is the most common renewal failure mode. Without a live use case, there is no ROI story.'});
+  }
+  if (!a.campaignLive && stage === 3) {
+    risk.push({level:'amber', text:'No live campaign at Stage 3', reason:'Intent data that\'s never powered a campaign is theoretical ROI. The client cannot renew based on theory.'});
+  }
+  if (risk.length === 0) {
+    risk.push({level:'green', text:'No critical risks identified', reason:'The risk now is complacency. Keep cadence tight and prepare the renewal narrative before the client\'s budget cycle opens.'});
+  }
+
+  // Recommended actions
+  const actions = [];
+
+  if (st === 'critical' && a.shMap >= 1) {
+    actions.push({priority:1, timeframe:'Today', action:'Call champion — do not email', detail:'A call signals urgency and gets a same-day response. Email gets deprioritised.'});
+  }
+  if (!a.crmLive && day > 30) {
+    actions.push({priority:1, timeframe:'24 hours', action:'Contact IT lead directly re: CRM blockers', detail:'Bypass champion. CC them after. Frame as "I escalated to unblock you."'});
+  }
+  if (a.shMap < 1) {
+    actions.push({priority:1, timeframe:'Today', action:'Get champion name from AE', detail:'Zero implementation progress is possible without a champion identified.'});
+  }
+  if (a.sentiment < 3) {
+    actions.push({priority:1, timeframe:'48 hours', action:'Expectation reset call — name the gap directly', detail:'Low sentiment = an unaddressed promise gap. Don\'t avoid it, it compounds.'});
+  }
+  if (a.shMap === 1 && day <= 30) {
+    actions.push({priority:2, timeframe:'Days 5–10', action:'Identify IT lead and book intro call', detail:'CRM integration cannot be scoped without technical ownership.'});
+  }
+  if (a.shMap < 3 && (stage >= 2 || day > 15)) {
+    actions.push({priority:2, timeframe:'This week', action:'Confirm executive sponsor — book 15-min intro', detail:'Needed for Day 30/60 QBRs. Build this relationship before you need it.'});
+  }
+  if (!a.crmLive && day <= 30) {
+    actions.push({priority:2, timeframe:'Days 5–10', action:'CRM scoping call — Salesforce or HubSpot', detail:'Scoped by Day 10, agreed by Day 15, live by Day 30. No exceptions.'});
+  }
+  if (a.reviewCount < 10 && day > 15) {
+    actions.push({priority:2, timeframe:'This week', action:'Launch G2 review campaign', detail:'Email + in-app + gift card. 25 is the minimum threshold. Takes 2–4 weeks to land.'});
+  }
+  if (a.reviewCount >= 10 && a.reviewCount < 25 && day > 30) {
+    actions.push({priority:2, timeframe:'This week', action:'Push second review campaign wave', detail:a.reviewCount + ' reviews — ' + (25 - a.reviewCount) + ' short of minimum. Personalised follow-up converts best.'});
+  }
+  if (a.useCases === 0 && day > 10) {
+    actions.push({priority:2, timeframe:'This week', action:'Agree and document primary use case', detail:'Ad retargeting, account scoring, outbound triggering, or churn mitigation. Get it in writing.'});
+  }
+  if (stage === 1 && day > 20) {
+    actions.push({priority:3, timeframe:'Day 25–30', action:'Pre-brief champion on Stage 2 expectations', detail:'Stage 2 should never be a surprise. A pre-brief reduces friction at the transition.'});
+    actions.push({priority:3, timeframe:'Day 30', action:'Full stakeholder map confirmed', detail:'Exec, champion, IT, ops, marketing — all named and re-confirmed still in role.'});
+  }
+  if (stage === 2 && day > 50) {
+    actions.push({priority:3, timeframe:'Day 55–60', action:'Agree ROI metric before Stage 3', detail:'The metric agreed here becomes the renewal story. Make it specific and measurable.'});
+  }
+  if (stage === 3) {
+    if (!a.campaignLive) actions.push({priority:2, timeframe:'Days 70–80', action:'Confirm first live campaign using intent data', detail:'Without a live campaign, Stage 3 objectives are incomplete and ROI is unproven.'});
+    actions.push({priority:3, timeframe:'Day 85', action:'ROI / pipeline metric signed off in writing', detail:'Email confirmation or signed doc. This is the renewal story — get it confirmed.'});
+    actions.push({priority:3, timeframe:'Day 90', action:'Handoff brief to CSM / renewal team', detail:'Include: health score, use cases live, exec relationship, open risks, renewal probability.'});
+  }
+  if (actions.length === 0) {
+    actions.push({priority:3, timeframe:'Ongoing', action:'Maintain cadence — all signals healthy', detail:'Focus on Stage transition planning and deepening exec relationship.'});
+  }
+
+  return { know, findOut, contact, execComms, risk, actions };
+}
+
+// ─── EMAIL DRAFT / COPY ───────────────────────────────────────────────────────
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 2200);
+}
+
+function copyDraftEmail(id) {
+  const a = ACCTS[id];
+  const h = health(a);
+  const st = status(h);
+  const pb = getPlaybook(a, h, riskIdx(a));
+  const draft =
+    'Subject: G2 Implementation · ' + a.name + ' · Day ' + a.day + '/90\n\n' +
+    'Hi [Champion name],\n\n' +
+    'Quick update on ' + a.name + '\'s G2 implementation — Day ' + a.day + '/90, Stage ' + a.stage + '.\n\n' +
+    'Status: ' + (st === 'critical' ? 'CRITICAL — I need to get on a call with you urgently.' : st === 'at-risk' ? 'AT RISK — a few things need unblocking this week.' : 'ON TRACK — all good, just keeping you in the loop.') + '\n\n' +
+    'Key items:\n' +
+    pb.actions.slice(0, 3).map((ac, i) => (i + 1) + '. ' + ac.action).join('\n') + '\n\n' +
+    (!a.crmLive ? '⚠ CRM integration: Not yet live — can we move this forward this week?\n' : '✓ CRM integration: Live and flowing\n') +
+    (a.reviewCount < 25 ? '⚠ Reviews: ' + a.reviewCount + '/25 minimum — need to push the campaign harder\n' : '✓ Reviews: ' + a.reviewCount + '/25 — threshold met\n') +
+    '\nHappy to jump on a call if easier.\n\nBest,\nAnne-Charlotte\nG2 · EMEA Implementation';
+  navigator.clipboard.writeText(draft).then(() => showToast('Email draft copied to clipboard'));
+}
+
+function copyStatusUpdate(id) {
+  const a = ACCTS[id];
+  const h = health(a);
+  const st = status(h);
+  const update =
+    a.name + ' · Day ' + a.day + '/90 · Stage ' + a.stage + '\n' +
+    'Status: ' + (st === 'critical' ? 'RED — CRITICAL' : st === 'at-risk' ? 'AMBER — AT RISK' : 'GREEN — ON TRACK') + '\n' +
+    'Health: ' + h + '/100 · Risk index: ' + riskIdx(a) + '\n' +
+    'CRM: ' + (a.crmLive ? 'Live' : a.day > 30 ? 'OVERDUE' : 'Pending') +
+    ' · Reviews: ' + a.reviewCount + '/25' +
+    ' · Stakeholders: ' + ['None','Champion','Champ+IT','Champ+IT+Exec','Full'][Math.min(a.shMap,4)] + '\n' +
+    'Value: £' + a.value + 'k · CSM: ' + a.csm;
+  navigator.clipboard.writeText(update).then(() => showToast('Status update copied'));
+}
+
+// ─── AGENDA PAGE ──────────────────────────────────────────────────────────────
+function renderAgenda() {
+  const data = ACCTS.map(a => ({...a, h:health(a), r:riskIdx(a)}));
+  const critical = data.filter(a => status(a.h) === 'critical').sort((a,b) => b.r - a.r);
+  const atRisk   = data.filter(a => status(a.h) === 'at-risk').sort((a,b) => b.r - a.r);
+  const onTrack  = data.filter(a => status(a.h) === 'on-track').sort((a,b) => b.r - a.r);
+
+  // Metrics bar
+  const noCRM = data.filter(a => !a.crmLive && a.day > 30).length;
+  const noSH  = data.filter(a => a.shMap < 2).length;
+  const s1    = data.filter(a => a.stage === 1).length;
+  document.getElementById('agenda-metrics').innerHTML =
+    '<div class="agenda-mc"><div class="agenda-mc-label">Critical</div><div class="agenda-mc-val" style="color:var(--red);">' + critical.length + '</div></div>' +
+    '<div class="agenda-mc"><div class="agenda-mc-label">At risk</div><div class="agenda-mc-val" style="color:var(--amber);">' + atRisk.length + '</div></div>' +
+    '<div class="agenda-mc"><div class="agenda-mc-label">On track</div><div class="agenda-mc-val" style="color:var(--green);">' + onTrack.length + '</div></div>' +
+    '<div class="agenda-mc"><div class="agenda-mc-label">CRM overdue</div><div class="agenda-mc-val" style="color:var(--red);">' + noCRM + '</div></div>' +
+    '<div class="agenda-mc"><div class="agenda-mc-label">Stage 1 active</div><div class="agenda-mc-val" style="color:var(--s1);">' + s1 + '</div></div>';
+
+  let html = '';
+
+  if (critical.length) {
+    html += '<div class="agenda-section"><div class="agenda-header" style="color:var(--red);">' +
+      '<span style="width:8px;height:8px;border-radius:50%;background:var(--red);flex-shrink:0;display:inline-block;"></span>' +
+      'TODAY — ' + critical.length + ' critical account' + (critical.length > 1 ? 's' : '') + ' · call, do not email' +
+      '</div>';
+    html += critical.map(a => {
+      const pb = getPlaybook(a, a.h, a.r);
+      const top = pb.actions[0];
+      return '<div class="agenda-item" onclick="openModal(' + a.id + ')">' +
+        '<span class="agenda-item-dot" style="background:var(--red);"></span>' +
+        '<div class="agenda-item-body">' +
+          '<div class="agenda-item-account">' + a.name + ' <span style="font-weight:400;color:var(--text3);">· £' + a.value + 'k · Day ' + a.day + '/90</span></div>' +
+          (top ? '<div class="agenda-item-action">' + top.action + '</div>' : '') +
+          '<div class="agenda-item-meta">' + (top ? top.timeframe + ' · ' : '') + 'Health: ' + a.h + ' · Risk: ' + a.r + ' · ' + a.csm + '</div>' +
+        '</div>' +
+        '<div>' + stagePill(a.stage) + '</div>' +
+      '</div>';
+    }).join('') + '</div>';
+  }
+
+  if (atRisk.length) {
+    html += '<div class="agenda-section"><div class="agenda-header" style="color:var(--amber);">' +
+      '<span style="width:8px;height:8px;border-radius:50%;background:var(--amber);flex-shrink:0;display:inline-block;"></span>' +
+      'THIS WEEK — ' + atRisk.length + ' at-risk account' + (atRisk.length > 1 ? 's' : '') + ' · structured email with a specific ask' +
+      '</div>';
+    html += atRisk.map(a => {
+      const pb = getPlaybook(a, a.h, a.r);
+      const top = pb.actions[0];
+      return '<div class="agenda-item" onclick="openModal(' + a.id + ')">' +
+        '<span class="agenda-item-dot" style="background:var(--amber);"></span>' +
+        '<div class="agenda-item-body">' +
+          '<div class="agenda-item-account">' + a.name + ' <span style="font-weight:400;color:var(--text3);">· £' + a.value + 'k · Day ' + a.day + '/90</span></div>' +
+          (top ? '<div class="agenda-item-action">' + top.action + '</div>' : '') +
+          '<div class="agenda-item-meta">' + (top ? top.timeframe + ' · ' : '') + 'Health: ' + a.h + ' · Risk: ' + a.r + ' · ' + a.csm + '</div>' +
+        '</div>' +
+        '<div>' + stagePill(a.stage) + '</div>' +
+      '</div>';
+    }).join('') + '</div>';
+  }
+
+  if (onTrack.length) {
+    html += '<div class="agenda-section"><div class="agenda-header" style="color:var(--green);">' +
+      '<span style="width:8px;height:8px;border-radius:50%;background:var(--green);flex-shrink:0;display:inline-block;"></span>' +
+      'MAINTAIN — ' + onTrack.length + ' on-track account' + (onTrack.length > 1 ? 's' : '') + ' · rhythm, not intervention' +
+      '</div>';
+    html += onTrack.slice(0, 8).map(a => {
+      const nextMs = a.stage === 1 ? 'Prepare Stage 2 brief by Day 25' : a.stage === 2 ? 'Agree ROI metric before Day 60' : 'Finalise handoff brief';
+      return '<div class="agenda-item" onclick="openModal(' + a.id + ')">' +
+        '<span class="agenda-item-dot" style="background:var(--green);"></span>' +
+        '<div class="agenda-item-body">' +
+          '<div class="agenda-item-account">' + a.name + ' <span style="font-weight:400;color:var(--text3);">· £' + a.value + 'k · Day ' + a.day + '/90</span></div>' +
+          '<div class="agenda-item-action">' + nextMs + '</div>' +
+          '<div class="agenda-item-meta">Health: ' + a.h + ' · CRM: ' + (a.crmLive ? 'Live' : 'Pending') + ' · Reviews: ' + a.reviewCount + '/25 · ' + a.csm + '</div>' +
+        '</div>' +
+        '<div>' + stagePill(a.stage) + '</div>' +
+      '</div>';
+    }).join('') + '</div>';
+  }
+
+  document.getElementById('agenda-content').innerHTML = html;
+}
+
+// ─── PRIORITY PAGE ────────────────────────────────────────────────────────────
+let pStageFilter = 'all';
+
+function setPStage(s){
+  pStageFilter=s;
+  document.querySelectorAll('#stage-filter .stage-chip').forEach(b=>{
+    b.classList.toggle('active', b.dataset.stage===s);
+  });
+  renderPriority();
+}
+
+function renderPriority(){
+  const data = ACCTS.map(a=>({...a,h:health(a),r:riskIdx(a)}));
+  const crit = data.filter(a=>status(a.h)==='critical').length;
+  const atR  = data.filter(a=>status(a.h)==='at-risk').length;
+  const inS1 = data.filter(a=>a.stage===1).length;
+  const noSh = data.filter(a=>a.shMap<2).length;
+  const noCRM= data.filter(a=>!a.crmLive && a.day>30).length;
+
+  document.getElementById('priority-metrics').innerHTML=
+    '<div class="mc red"><div class="mc-label">Critical accounts</div><div class="mc-val">'+crit+'</div><div class="mc-sub">Immediate action needed</div></div>'+
+    '<div class="mc amber"><div class="mc-label">At risk</div><div class="mc-val">'+atR+'</div><div class="mc-sub">'+inS1+' in stage 1 window</div></div>'+
+    '<div class="mc red"><div class="mc-label">Stakeholders incomplete</div><div class="mc-val">'+noSh+'</div><div class="mc-sub">Champion or IT missing</div></div>'+
+    '<div class="mc amber"><div class="mc-label">CRM overdue</div><div class="mc-val">'+noCRM+'</div><div class="mc-sub">Past Day 30, not live</div></div>';
+
+  const s1Data = data.filter(a=>a.stage===1).sort((a,b)=>b.r-a.r);
+  const cTbody = document.querySelector('#critical-table tbody');
+  if(s1Data.length===0){
+    cTbody.innerHTML='<tr><td colspan="9" style="text-align:center;color:var(--text3);padding:1.5rem;font-size:13px;">No stage 1 accounts</td></tr>';
+  } else {
+    cTbody.innerHTML = s1Data.map(a=>{
+      const h=a.h; const r=a.r;
+      return '<tr onclick="openModal('+a.id+')">' +
+        '<td><strong>'+a.name+'</strong><br><span style="font-size:10px;color:var(--text3);">'+a.sector+'</span></td>'+
+        '<td>'+stagePill(a.stage)+'</td>'+
+        '<td><span style="font-family:var(--mono);font-size:12px;background:var(--red-bg);color:var(--red);padding:2px 6px;border-radius:4px;">'+a.day+'/90</span></td>'+
+        '<td>'+progRow(h)+'</td>'+
+        '<td>'+shCell(a)+'</td>'+
+        '<td>'+crmCell(a)+'</td>'+
+        '<td>'+reviewCell(a)+'</td>'+
+        '<td><span style="font-family:var(--mono);font-size:12px;">£'+a.value+'k</span></td>'+
+        '<td>'+riskCell(r,1)+'</td>'+
+      '</tr>';
+    }).join('');
+  }
+
+  let filtered = [...data];
+  if(pStageFilter!=='all') filtered=filtered.filter(a=>String(a.stage)===pStageFilter);
+  filtered.sort((a,b)=>b.r-a.r);
+
+  document.querySelector('#priority-table tbody').innerHTML = filtered.map(a=>{
+    return '<tr onclick="openModal('+a.id+')">' +
+      '<td><strong>'+a.name+'</strong><br><span style="font-size:10px;color:var(--text3);">'+a.sector+' · '+a.csm+'</span></td>'+
+      '<td>'+stagePill(a.stage)+'</td>'+
+      '<td><span style="font-family:var(--mono);font-size:12px;'+(a.stage===1?'background:var(--red-bg);color:var(--red);padding:2px 6px;border-radius:4px;':'color:var(--text2);')+'">'+a.day+'/90</span></td>'+
+      '<td>'+progRow(a.h)+'</td>'+
+      '<td>'+shCell(a)+'</td>'+
+      '<td>'+crmCell(a)+'</td>'+
+      '<td>'+reviewCell(a)+'</td>'+
+      '<td><span style="font-family:var(--mono);font-size:12px;">£'+a.value+'k</span></td>'+
+      '<td>'+riskCell(a.r,a.stage)+'</td>'+
+    '</tr>';
+  }).join('');
+}
+
+// ─── ALL ACCOUNTS PAGE ────────────────────────────────────────────────────────
+let aFilter='all', aSortKey='riskIdx', aSortDir=-1;
+
+function setAF(f){
+  aFilter=f;
+  document.querySelectorAll('#acct-filters .fbtn').forEach(b=>b.classList.toggle('active',b.dataset.f===f));
+  renderAccounts();
+}
+
+function aSort(k){ if(aSortKey===k) aSortDir*=-1; else{aSortKey=k;aSortDir=-1;} renderAccounts(); }
+
+function renderAccounts(){
+  const q=(document.getElementById('acct-search')?.value||'').toLowerCase();
+  let data=ACCTS.map(a=>({...a,h:health(a),riskIdx:riskIdx(a)}));
+  if(q) data=data.filter(a=>a.name.toLowerCase().includes(q)||a.sector.toLowerCase().includes(q));
+  if(aFilter==='critical') data=data.filter(a=>status(a.h)==='critical');
+  else if(aFilter==='at-risk') data=data.filter(a=>status(a.h)==='at-risk');
+  else if(aFilter==='on-track') data=data.filter(a=>status(a.h)==='on-track');
+  else if(aFilter==='s1') data=data.filter(a=>a.stage===1);
+  else if(aFilter==='s2') data=data.filter(a=>a.stage===2);
+  else if(aFilter==='s3') data=data.filter(a=>a.stage===3);
+
+  data.sort((a,b)=>{
+    let av=a[aSortKey],bv=b[aSortKey];
+    if(aSortKey==='status'){av=a.h;bv=b.h;}
+    if(aSortKey==='crmLive'){av=a.crmLive?1:0;bv=b.crmLive?1:0;}
+    if(typeof av==='string') return aSortDir*av.localeCompare(bv);
+    return aSortDir*(av-bv);
+  });
+
+  document.querySelector('#accts-table tbody').innerHTML=data.map(a=>{
+    const h=a.h; const r=a.riskIdx;
+    return '<tr onclick="openModal('+a.id+')">' +
+      '<td><strong>'+a.name+'</strong><br><span style="font-size:10px;color:var(--text3);">'+a.sector+' · '+a.csm+'</span></td>'+
+      '<td>'+stagePill(a.stage)+'</td>'+
+      '<td>'+statusPill(h)+'</td>'+
+      '<td><span style="font-family:var(--mono);font-size:12px;'+(a.stage===1?'color:var(--red);font-weight:500;':'')+'">'+a.day+'/90</span></td>'+
+      '<td>'+progRow(h)+'</td>'+
+      '<td>'+shCell(a)+'</td>'+
+      '<td>'+crmCell(a)+'</td>'+
+      '<td>'+reviewCell(a)+'</td>'+
+      '<td><span style="font-family:var(--mono);font-size:12px;">£'+a.value+'k</span></td>'+
+      '<td>'+riskCell(r,a.stage)+'</td>'+
+    '</tr>';
+  }).join('');
+}
+
+// ─── STAGES PAGE ──────────────────────────────────────────────────────────────
+function renderStages(){
+  const STAGES=[
+    {num:1,label:'Stage 1 · Days 1–30',sub:'Foundation. All high-priority tasks must close here. No exceptions.',col:'var(--s1)',bgcol:'var(--s1-bg)',cats:CATS.filter(c=>c.stage===1)},
+    {num:2,label:'Stage 2 · Days 31–60',sub:'Activation. Use cases live, reviews at minimum threshold, success metrics agreed.',col:'var(--s2)',bgcol:'var(--s2-bg)',cats:CATS.filter(c=>c.stage===2)},
+    {num:3,label:'Stage 3 · Days 61–90',sub:'Depth. Live campaigns, multi-integration scoring, pipeline influence measurable.',col:'var(--s3)',bgcol:'var(--s3-bg)',cats:CATS.filter(c=>c.stage===3)},
+  ];
+  document.getElementById('stages-content').innerHTML = STAGES.map(st=>{
+    const colsHtml = st.cats.map(cat=>{
+      const catIdx = CATS.indexOf(cat);
+      const avgScore = Math.round(ACCTS.reduce((s,a)=>s+a.scores[catIdx],0)/ACCTS.length);
+      const struggling = ACCTS.filter(a=>a.scores[catIdx]<40).length;
+      return '<div class="bn-cat">' +
+        '<div class="bn-cat-header"><span class="bn-cat-dot" style="background:'+cat.color+';"></span><span class="bn-cat-name">'+cat.label+'</span><span class="bn-cat-w">'+weights[catIdx]+'%</span></div>'+
+        '<p style="font-size:11px;color:var(--text2);margin-bottom:8px;line-height:1.5;">'+cat.note+'</p>'+
+        cat.signals.map(sig=>'<div class="bn-sig"><span>'+sig.label+'</span><span class="bn-day'+(sig.hot?' hot':'')+'">'+( sig.day===0?'ongoing':'day '+sig.day)+(sig.hot?' ⚡':'')+'</span></div>').join('')+
+        '<div style="margin-top:8px;padding-top:6px;border-top:0.5px solid var(--border);display:flex;justify-content:space-between;font-size:10px;color:var(--text3);">'+
+          '<span>Portfolio avg: <strong style="color:'+barCol(avgScore)+'">'+avgScore+'</strong></span>'+
+          '<span>'+struggling+' struggling</span>'+
+        '</div>'+
+      '</div>';
+    }).join('');
+    return '<div class="stage-block">' +
+      '<div class="stage-block-header" style="background:'+st.bgcol+';">'+
+        '<span class="stage-block-num" style="background:'+st.col+';color:#fff;">'+st.label+'</span>'+
+        '<span style="font-size:12px;color:var(--text2);">'+st.sub+'</span>'+
+      '</div>'+
+      '<div class="bn-grid-inner">'+colsHtml+'</div>'+
+    '</div>';
+  }).join('');
+}
+
+// ─── WEIGHTS PAGE ─────────────────────────────────────────────────────────────
+function renderWeights(){
+  const el=document.getElementById('wcard');
+  el.innerHTML=CATS.map((cat,i)=>'<div class="wrow">'+
+    '<div class="wlabel"><span style="width:8px;height:8px;border-radius:50%;background:'+cat.color+';display:inline-block;flex-shrink:0;"></span><span>'+cat.label+'</span><span style="font-size:10px;font-family:var(--mono);color:var(--text3);">Stage '+cat.stage+'</span></div>'+
+    '<input type="range" min="0" max="60" step="1" value="'+weights[i]+'" oninput="updateW('+i+',this.value)">'+
+    '<div class="wval" id="wv'+i+'">'+weights[i]+'%</div>'+
+  '</div>').join('')+
+  '<div style="display:flex;justify-content:space-between;align-items:center;padding:10px 0 0;font-size:13px;font-weight:500;border-top:0.5px solid var(--border);margin-top:4px;"><span>Total</span><span id="wtotal" style="font-family:var(--mono);">'+weights.reduce((a,b)=>a+b,0)+'%</span></div>';
+}
+
+function updateW(i,v){
+  weights[i]=parseInt(v);
+  document.getElementById('wv'+i).textContent=weights[i]+'%';
+  const t=weights.reduce((a,b)=>a+b,0);
+  const el=document.getElementById('wtotal');
+  el.textContent=t+'%';
+  el.style.color=t===100?'var(--green)':'var(--red)';
+}
+
+// ─── TECH ISSUES ─────────────────────────────────────────────────────────────
+function techIssuesHTML(a) {
+
+  const ISSUES = [
+    {
+      id: 'matching',
+      num: 1,
+      title: 'Account matching failures & historical signal backlog',
+      type: 'Integration · Data mapping',
+      urgency: 'Diagnose day 1',
+      urgencyClass: 'red',
+      trigger: !a.crmLive && a.shMap < 2,
+      triggerReason: 'No CRM live and stakeholder map incomplete — domain matching logic untested and historical signal backlog not yet addressed',
+      problem: 'The G2 CRM Connector auto-maps on website domain only — this logic cannot be changed within the connector. Signals generated before integration activation are never auto-mapped, creating a backlog of unmapped historical data sitting at go-live. Domain mismatches (subsidiaries, acquired brands, regional variants) compound this.',
+      logic: 'Every client has a historical backlog on day one. This is structural, not a config error. If you discover this at day 30, the data recovery and commercial conversation is much harder. LeanData integration allows mapping on non-domain fields. Without it, you are locked to domain-only matching.',
+      solution: [
+        'Start the historical backlog conversation on day 1 — not day 30',
+        'Bulk map historical signals using Salesforce Data Loader immediately post-activation',
+        'Ask IT: are Salesforce accounts filed under primary domain only, or variants?',
+        'Use G2 LeanData integration if mapping on non-domain fields is needed (account name, email domain variants)',
+        'Document agreed mapping logic in SOW before go-live',
+      ]
+    },
+    {
+      id: 'companylevel',
+      num: 2,
+      title: 'Company-level signals: "who visited?" is the wrong question',
+      type: 'Adoption · Expectation reset',
+      urgency: 'Set expectation day 1',
+      urgencyClass: 'red',
+      trigger: a.crmLive && a.logins < 2,
+      triggerReason: 'CRM live but logins are low — likely sign that sales reps expected contact-level data and are disappointed by what they see',
+      problem: 'G2 captures Buyer Intent signals at the company level. All contacts associated with a company in HubSpot will have identical activity timelines. A specific contact did not necessarily generate the signal. Sales teams expecting to see who visited G2 will be frustrated when there is no name.',
+      logic: 'G2 tells you a company was on your profile. Finding the right decision-maker within that company is your job — or that of tools like Apollo or Lusha. This is a fundamental product characteristic. If not set as an expectation in onboarding, the first time a sales rep asks "but who actually visited?" you have a credibility problem that is very hard to walk back.',
+      solution: [
+        'State explicitly at kickoff: G2 provides company-level signals, not contact-level',
+        'Frame it as: "G2 tells you the door is open. Apollo or Lusha tells you who to call."',
+        'Show a live example of a company-level signal in the first demo call',
+        'HubSpot: explain that all contacts at a company share the same activity timeline',
+        'If contact-level data is a hard requirement, flag as a product gap before onboarding — not mid-implementation',
+      ]
+    },
+    {
+      id: 'icp',
+      num: 3,
+      title: 'ICP filters misconfigured',
+      type: 'Configuration · Signal quality',
+      urgency: 'Agree week 1',
+      urgencyClass: 'amber',
+      trigger: a.stage === 1 && a.useCases < 1,
+      triggerReason: 'Stage 1 with no use cases agreed — ICP filters likely not yet configured or aligned with sales',
+      problem: 'Too broad: flooded with irrelevant signals. Too narrow: almost no signals, client thinks product is broken. Filters set by IT without sales input.',
+      logic: 'ICP configuration is a strategic decision inside a technical interface. Sales, marketing, and ops are rarely aligned on what a good signal looks like.',
+      solution: [
+        'Run ICP alignment session with sales AND marketing before configuring',
+        'Start broader, narrow over 2 weeks based on signal quality feedback',
+        'Document agreed ICP criteria in the SOW upfront',
+        'Check notification volume weekly for first 30 days',
+      ]
+    },
+    {
+      id: 'reauth',
+      num: 4,
+      title: 'Re-authentication breaks data flow silently',
+      type: 'Maintenance · Credential management',
+      urgency: 'Monitor ongoing',
+      urgencyClass: 'blue',
+      trigger: a.stage >= 2 && a.shMap < 3,
+      triggerReason: 'Stage 2+ account without exec or backup admin identified — re-auth risk if original admin leaves',
+      problem: 'Data stops flowing after credentials expire or admin leaves. Integration still shows as connected with no obvious alert.',
+      logic: 'Salesforce re-auth requires a Salesforce admin specifically. HubSpot re-auth needs someone with deal data access. Performance Analytics data is deleted within 15 days of deactivation.',
+      solution: [
+        'Add re-auth check to dashboard monitoring cadence',
+        'Name a backup admin during stakeholder mapping — not later',
+        'Set a 60-day calendar reminder per account',
+        'Flag this risk explicitly in SOW handover notes',
+      ]
+    },
+    {
+      id: 'daisy',
+      num: 5,
+      title: 'Salesforce–HubSpot daisy chain not supported',
+      type: 'Architecture · Integration limits',
+      urgency: 'Clarify day 5',
+      urgencyClass: 'red',
+      trigger: a.shMap >= 2 && !a.crmLive && a.stage === 1,
+      triggerReason: 'Stage 1, stakeholders identified but CRM not live — the exact moment the daisy chain assumption typically surfaces in discovery',
+      problem: 'Client runs both Salesforce and HubSpot and assumes G2 → Salesforce → HubSpot will work automatically.',
+      logic: 'G2 does not support linking third-party integrations via Salesforce. Sales may not have flagged this during the buying process.',
+      solution: [
+        'Ask in discovery: do you run Salesforce AND HubSpot?',
+        'Connect G2 directly to HubSpot as a separate parallel integration',
+        'If Salesforce-to-HubSpot sync is needed, client contacts Salesforce directly',
+        'Reset expectations in SOW before anyone assumes the chain works',
+      ]
+    },
+    {
+      id: 'multiproduct',
+      num: 6,
+      title: 'Multi-product subscription gap',
+      type: 'Commercial · Scope alignment',
+      urgency: 'Surface day 1',
+      urgencyClass: 'red',
+      trigger: a.stage === 1,
+      triggerReason: 'Stage 1 account — multi-product subscription scope must be confirmed in the first discovery call, before any integration work begins',
+      problem: 'G2 sends Buyer Intent signals at the product level. Enterprise clients with multiple G2-listed products frequently assume one subscription covers all of them. If uncorrected, they may discover at day 45 they have been missing signals for an entire product line they assumed was included.',
+      logic: 'Each G2-listed product requiring Buyer Intent signals needs its own separate subscription. This is a commercial fact, not a configuration option. Discovery at day 45 means either a commercial conversation nobody was prepared for, or a client who has built their pipeline strategy on incomplete data.',
+      solution: [
+        'Ask in discovery: how many products do you have listed on G2?',
+        'Confirm which products are in scope for this subscription — document in SOW',
+        'Flag any uncovered products to the AE before kickoff, not after',
+        'If multi-product is in scope, agree implementation sequencing on day 1',
+      ]
+    },
+    {
+      id: 'leadaccount',
+      num: 7,
+      title: 'Lead-without-account gap in dual-CRM environments',
+      type: 'Architecture · Data structure',
+      urgency: 'Diagnose with IT week 1',
+      urgencyClass: 'amber',
+      trigger: !a.crmLive && a.stage <= 2 && a.shMap >= 2,
+      triggerReason: 'CRM not live and IT lead identified — this is exactly the right moment to diagnose the Lead-Account gap before integration goes live on top of it',
+      problem: 'Contacts entering HubSpot from campaigns sync to Salesforce as Leads. Leads lack account-level firmographics. G2 intent signals arrive at company level, but if the client\'s Salesforce has companies without associated contacts, the signal has nowhere clean to land.',
+      logic: 'In dual-CRM environments, G2 intent data lands on top of a pre-existing structural gap. Sales building prospecting lists from Leads cannot filter by the account-level firmographics that would make the signals actionable. This is not a G2 problem — but it will be blamed on G2 when the data feels useless.',
+      solution: [
+        'In first IT/RevOps call: ask how contacts sync between HubSpot and Salesforce',
+        'Confirm whether Salesforce Account records exist for your key ICP targets',
+        'Diagnose Lead-to-Account matching setup — is LeanData or a native rule in place?',
+        'Do not sign off CRM integration until Account records exist for primary ICP targets',
+        'If gap exists, escalate to RevOps: G2 signals land on Accounts, not Leads',
+      ]
+    },
+    {
+      id: 'competitive',
+      num: 8,
+      title: 'Competitive Intent Signals not yet in all CRM integrations',
+      type: 'Product limitation · Signal availability',
+      urgency: 'Verify at kickoff',
+      urgencyClass: 'amber',
+      trigger: a.stage >= 2 && a.useCases >= 1,
+      triggerReason: 'Stage 2+ account with active use cases — if churn mitigation or expansion is in scope, competitive signal CRM availability must be confirmed now',
+      problem: 'G2 Competitive Intent Signals (customers researching your competitors) are available via LinkedIn, Slack, and the API. HubSpot, Salesforce, and Demandbase integrations are listed as "coming soon" as of August 2025. Clients whose primary use case is competitor-research detection may find those signals are not flowing into their CRM.',
+      logic: 'Competitive signals are core to churn mitigation and expansion use cases frequently cited in sales. If a client bought for that use case and the Salesforce integration doesn\'t yet support it, you have a gap between what was sold and what is currently deliverable — a variant of the expectation reset problem, but product-specific.',
+      solution: [
+        'At kickoff: ask explicitly whether competitive signal monitoring is a stated use case',
+        'If yes: confirm which integrations are in scope and verify current availability',
+        'Check G2 product updates before kickoff for the latest integration rollout status',
+        'If Salesforce/HubSpot competitive signals are not yet live, reset expectation early and in writing',
+        'Interim workaround: configure Slack or LinkedIn alerts for competitive signals while CRM integration is pending',
+      ]
+    },
+  ];
+
+  const triggered = ISSUES.filter(i => i.trigger);
+  const others    = ISSUES.filter(i => !i.trigger);
+
+  const urgencyStyle = (cls) => {
+    if (cls === 'red')   return 'background:#FCECEA;color:#A32D2D;';
+    if (cls === 'amber') return 'background:#FDF2E2;color:#9A5A0A;';
+    if (cls === 'blue')  return 'background:#EBF1FB;color:#1A4FA0;';
+    return '';
+  };
+
+  const issueCard = (issue, highlighted) => `
+    <div style="border:${highlighted ? '1.5px solid var(--red)' : '0.5px solid var(--border)'};border-radius:var(--r);overflow:hidden;margin-bottom:8px;${highlighted ? 'background:#FFFAF9;' : ''}">
+      <div style="display:flex;align-items:center;gap:10px;padding:9px 12px;border-bottom:0.5px solid var(--border);${highlighted ? 'background:#FCECEA;' : 'background:var(--surface2);'}">
+        <span style="width:22px;height:22px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:500;flex-shrink:0;${highlighted ? 'background:var(--red);color:#fff;' : 'background:var(--text3);color:#fff;'}">${issue.num}</span>
+        <div style="flex:1;">
+          <div style="font-size:13px;font-weight:500;${highlighted ? 'color:var(--red);' : ''}">${issue.title}</div>
+          <div style="font-size:10px;color:var(--text3);">${issue.type}</div>
+        </div>
+        <span style="font-size:10px;font-weight:500;padding:2px 8px;border-radius:20px;white-space:nowrap;${urgencyStyle(issue.urgencyClass)}">${issue.urgency}</span>
+      </div>
+      ${highlighted ? `<div style="padding:8px 12px;background:#FDF6F5;border-bottom:0.5px solid var(--border);"><span style="font-size:10px;font-weight:500;text-transform:uppercase;letter-spacing:0.07em;color:var(--red);">Why flagged for this account</span><p style="font-size:12px;color:var(--text2);margin-top:3px;">${issue.triggerReason}</p></div>` : ''}
+      <div style="display:grid;grid-template-columns:1fr 1fr 1fr;border-top:0.5px solid var(--border);">
+        <div style="padding:8px 12px;border-right:0.5px solid var(--border);">
+          <div style="font-size:10px;font-weight:500;text-transform:uppercase;letter-spacing:0.07em;color:var(--text3);margin-bottom:5px;">Problem</div>
+          <p style="font-size:11px;color:var(--text2);line-height:1.5;">${issue.problem}</p>
+        </div>
+        <div style="padding:8px 12px;border-right:0.5px solid var(--border);">
+          <div style="font-size:10px;font-weight:500;text-transform:uppercase;letter-spacing:0.07em;color:var(--text3);margin-bottom:5px;">Why it happens</div>
+          <p style="font-size:11px;color:var(--text2);line-height:1.5;">${issue.logic}</p>
+        </div>
+        <div style="padding:8px 12px;">
+          <div style="font-size:10px;font-weight:500;text-transform:uppercase;letter-spacing:0.07em;color:var(--text3);margin-bottom:5px;">Solution</div>
+          <ul style="margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap:3px;">
+            ${issue.solution.map(s => `<li style="font-size:11px;color:var(--text2);display:flex;gap:5px;line-height:1.4;"><span style="color:var(--text3);flex-shrink:0;">·</span>${s}</li>`).join('')}
+          </ul>
+        </div>
+      </div>
+    </div>
+  `;
+
+  const structuralNote = `
+    <div style="margin-top:16px;border:0.5px solid var(--border);border-radius:var(--r);overflow:hidden;">
+      <div style="padding:9px 12px;background:var(--surface2);border-bottom:0.5px solid var(--border);display:flex;align-items:center;gap:8px;">
+        <span style="font-size:11px;font-weight:600;color:var(--text);">Structural context · How G2 is positioned vs. competitors</span>
+        <span style="margin-left:auto;font-size:10px;font-family:var(--mono);color:var(--text3);">Know before a sceptical stakeholder asks</span>
+      </div>
+      <div style="padding:10px 12px;display:grid;grid-template-columns:1fr 1fr;gap:12px;">
+        <div>
+          <div style="font-size:10px;font-weight:500;text-transform:uppercase;letter-spacing:0.07em;color:var(--text3);margin-bottom:5px;">What G2 actually is</div>
+          <p style="font-size:11px;color:var(--text2);line-height:1.5;">G2's core offering is software reviews, product listings, and brand awareness — not intent data. Buyer Intent signals are a byproduct of that review and category traffic, sold as a separate service. This is structurally different from 6sense, ZoomInfo, and Demandbase, which are built as dedicated intent data platforms.</p>
+        </div>
+        <div>
+          <div style="font-size:10px;font-weight:500;text-transform:uppercase;letter-spacing:0.07em;color:var(--text3);margin-bottom:5px;">Why this matters for your accounts</div>
+          <p style="font-size:11px;color:var(--text2);line-height:1.5;">This framing is why the renewal problem exists. Clients who expected a full activation platform discover they have a data source that must be plumbed into their existing stack. Your role is exactly that plumbing. Sceptical stakeholders who have evaluated 6sense or Demandbase will raise this directly. Know the answer: G2's signal is uniquely validated — it is real purchase-intent research behaviour on a high-intent platform, not modelled or inferred.</p>
+        </div>
+      </div>
+    </div>
+  `;
+
+  return `
+    <div class="msec">
+      <div class="msec-title">Technical risk flags · 8 known issues to pre-empt</div>
+      ${triggered.length > 0 ? `
+        <div style="display:flex;align-items:center;gap:6px;padding:7px 10px;border-radius:var(--r);background:var(--red-bg);margin-bottom:10px;">
+          <span style="width:7px;height:7px;border-radius:50%;background:var(--red);flex-shrink:0;"></span>
+          <span style="font-size:12px;color:var(--red);font-weight:500;">${triggered.length} issue${triggered.length > 1 ? 's' : ''} flagged for this account based on current data state</span>
+        </div>
+        ${triggered.map(i => issueCard(i, true)).join('')}
+        ${others.length > 0 ? `
+          <div style="font-size:11px;font-weight:500;text-transform:uppercase;letter-spacing:0.07em;color:var(--text3);margin:12px 0 8px;">Not currently flagged · review for awareness</div>
+          ${others.map(i => issueCard(i, false)).join('')}
+        ` : ''}
+      ` : `
+        <div style="padding:10px 12px;border-radius:var(--r);background:var(--green-bg);margin-bottom:10px;display:flex;align-items:center;gap:8px;">
+          <span style="font-size:12px;color:var(--green);font-weight:500;">No issues flagged for this account based on current data state</span>
+        </div>
+        ${ISSUES.map(i => issueCard(i, false)).join('')}
+      `}
+      ${structuralNote}
+    </div>
+  `;
+}
+
+// ─── MODAL ────────────────────────────────────────────────────────────────────
+function openModal(id){
+  const a = ACCTS[id];
+  const h = health(a);
+  const r = riskIdx(a);
+  const st = status(h);
+  const pb = getPlaybook(a, h, r);
+
+  document.getElementById('m-title').textContent = a.name;
+  document.getElementById('m-sub').innerHTML = a.sector + ' · ' + a.csm + ' · Day ' + a.day + '/90 · ' + statusPill(h) + ' ' + stagePill(a.stage);
+
+  const ragBg  = st==='critical' ? 'var(--red-bg)'   : st==='at-risk' ? 'var(--amber-bg)'   : 'var(--green-bg)';
+  const ragBdr = st==='critical' ? 'var(--red)'       : st==='at-risk' ? 'var(--amber)'       : 'var(--green)';
+  const ragLbl = st==='critical' ? 'RED — CRITICAL'  : st==='at-risk' ? 'AMBER — AT RISK'   : 'GREEN — ON TRACK';
+  const ragDsc = st==='critical'
+    ? 'Immediate action required. Call, do not email. Escalate to manager if no movement in 72hrs.'
+    : st==='at-risk'
+    ? 'Structured intervention needed this week. Email with a specific ask and deadline.'
+    : 'On track. Maintain cadence and prepare next stage transition.';
+
+  const revPct = Math.min(a.reviewCount / 25, 1);
+  const revCol = a.reviewCount >= 25 ? 'var(--green)' : a.reviewCount >= 10 ? 'var(--amber)' : 'var(--red)';
+  const shLabels = ['No contacts identified','Champion only','Champion + IT lead','Champion + IT + Exec sponsor','Full map: exec, champion, IT, ops'];
+  const shNext   = ['Identify champion immediately','Add IT lead and book intro call','Confirm executive sponsor','Map ops and marketing contacts','Maintain and re-confirm at Day 30'];
+  const shIdx = Math.min(a.shMap, 4);
+  const shColors = ['var(--red)','var(--amber)','var(--amber)','var(--green)','var(--s1)'];
+
+  const STAGE_DEFS = [
+    {num:1,label:'Stage 1 · Foundation (days 1–30)',col:'var(--s1)',bgcol:'var(--s1-bg)',cats:['gap','integ','expect']},
+    {num:2,label:'Stage 2 · Activation (days 31–60)',col:'var(--s2)',bgcol:'var(--s2-bg)',cats:['adopt','review']},
+    {num:3,label:'Stage 3 · Depth (days 61–90)',col:'var(--s3)',bgcol:'var(--s3-bg)',cats:['deep']},
+  ];
+
+  let html = '';
+
+  // RAG Banner
+  html += '<div class="pb-banner" style="background:'+ragBg+';border-color:'+ragBdr+'22;">' +
+    '<div class="pb-banner-rag" style="color:'+ragBdr+';">'+ragLbl+'</div>' +
+    '<div class="pb-banner-account" style="color:'+ragBdr+';">'+a.name+' · Day '+a.day+'/90 · Stage '+a.stage+'</div>' +
+    '<div class="pb-banner-desc" style="color:'+ragBdr+';">'+ragDsc+'</div>' +
+  '</div>';
+
+  // Quick links
+  html += '<div class="pb-qlinks">' +
+    '<a class="pb-qlink primary" href="'+emailLink(a)+'" target="_blank">✉ Email champion</a>' +
+    '<a class="pb-qlink" href="'+sfLink(a)+'" target="_blank">⬡ Salesforce</a>' +
+    '<button class="pb-qlink" onclick="copyDraftEmail('+id+')">⎘ Copy email draft</button>' +
+    '<button class="pb-qlink" onclick="copyStatusUpdate('+id+')">⎘ Copy status update</button>' +
+  '</div>';
+
+  // Key metrics
+  html += '<div style="display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:1.25rem;">' +
+    '<div class="mc" style="padding:0.75rem;"><div class="mc-label">Health</div><div style="font-size:22px;font-weight:600;color:'+barCol(h)+';">'+h+'</div><div class="mc-sub">/100</div></div>' +
+    '<div class="mc" style="padding:0.75rem;"><div class="mc-label">Risk index</div><div style="font-size:22px;font-weight:600;color:'+(r>120?'var(--red)':r>60?'var(--amber)':'var(--green)')+';">'+r+(a.stage===1?' ⚡':'')+'</div></div>' +
+    '<div class="mc" style="padding:0.75rem;"><div class="mc-label">Reviews</div><div style="font-size:22px;font-weight:600;color:'+revCol+';">'+a.reviewCount+'<span style="font-size:12px;color:var(--text3);">/25</span></div></div>' +
+    '<div class="mc" style="padding:0.75rem;"><div class="mc-label">CRM</div><div style="font-size:22px;font-weight:600;color:'+(a.crmLive?'var(--green)':'var(--red)')+';">'+(a.crmLive?'Live':'Pending')+'</div></div>' +
+  '</div>';
+
+  // Recommended actions
+  html += '<div class="msec"><div class="msec-title">Recommended actions · ' +
+    (a.stage===1?'Stage 1: Foundation — Days 1–30':a.stage===2?'Stage 2: Activation — Days 31–60':'Stage 3: Depth — Days 61–90') + '</div>' +
+    '<div style="font-size:10px;color:var(--text3);margin-bottom:8px;display:flex;gap:14px;">' +
+      '<span style="display:flex;align-items:center;gap:4px;"><span style="width:3px;height:12px;background:var(--red);border-radius:2px;display:inline-block;"></span>Today / 24hrs</span>' +
+      '<span style="display:flex;align-items:center;gap:4px;"><span style="width:3px;height:12px;background:var(--amber);border-radius:2px;display:inline-block;"></span>This week</span>' +
+      '<span style="display:flex;align-items:center;gap:4px;"><span style="width:3px;height:12px;background:var(--s1);border-radius:2px;display:inline-block;"></span>Next 2 weeks</span>' +
+    '</div>' +
+    '<div class="pb-actions-list">' +
+    pb.actions.map(ac =>
+      '<div class="pb-action p'+ac.priority+'">' +
+        '<div class="pb-action-tf">'+ac.timeframe+'</div>' +
+        '<div><div class="pb-action-title">'+ac.action+'</div><div class="pb-action-detail">'+ac.detail+'</div></div>' +
+      '</div>'
+    ).join('') +
+    '</div></div>';
+
+  // Situation analysis grid
+  html += '<div class="msec"><div class="msec-title">Situation analysis</div>' +
+    '<div class="pb-grid">' +
+      '<div class="pb-cell"><div class="pb-cell-title">What I know</div><ul>' +
+        pb.know.map(k => '<li>'+k+'</li>').join('') +
+      '</ul></div>' +
+      '<div class="pb-cell"><div class="pb-cell-title">What I need to find out</div><ul>' +
+        pb.findOut.map(f => '<li>'+f+'</li>').join('') +
+      '</ul></div>' +
+    '</div></div>';
+
+  // Who to contact first
+  html += '<div class="msec"><div class="msec-title">Who to contact first · and how</div>' +
+    '<div class="pb-contact">' +
+      '<div class="pb-contact-who">→ '+pb.contact.who+'</div>' +
+      '<div class="pb-contact-how">Via: '+pb.contact.how+'</div>' +
+      '<div class="pb-contact-script">'+pb.contact.script+'</div>' +
+      '<div class="pb-contact-then">Then: '+pb.contact.then+'</div>' +
+    '</div></div>';
+
+  // Exec comms
+  html += '<div class="msec"><div class="msec-title">Executive comms — when and what</div>' +
+    '<div class="pb-exec">' +
+      '<div class="pb-exec-when" style="color:'+pb.execComms.whenColor+';">'+pb.execComms.when+'</div>' +
+      '<div class="pb-exec-what">'+pb.execComms.what+'</div>' +
+      '<div class="pb-exec-trigger">Escalation trigger: '+pb.execComms.threshold+'</div>' +
+      '<div class="pb-exec-trigger" style="margin-top:3px;">External: '+pb.execComms.external+'</div>' +
+    '</div></div>';
+
+  // Real risk
+  html += '<div class="msec"><div class="msec-title">Where is the real risk</div>' +
+    '<div class="pb-risks">' +
+    pb.risk.map(ri =>
+      '<div class="pb-risk-item">' +
+        '<span class="pb-risk-dot" style="background:'+(ri.level==='red'?'var(--red)':ri.level==='amber'?'var(--amber)':'var(--green)')+'"></span>' +
+        '<div><div class="pb-risk-text">'+ri.text+'</div><div class="pb-risk-reason">'+ri.reason+'</div></div>' +
+      '</div>'
+    ).join('') +
+    '</div></div>';
+
+  // Stakeholder map
+  html += '<div class="msec"><div class="msec-title">Stakeholder map</div>' +
+    '<div style="background:var(--bg);border-radius:var(--r);padding:0.75rem 1rem;">' +
+      '<div style="display:flex;gap:8px;margin-bottom:8px;">' +
+      [0,1,2,3,4].map(n =>
+        '<div style="display:flex;flex-direction:column;align-items:center;gap:3px;flex:1;">' +
+          '<div style="width:28px;height:28px;border-radius:50%;border:2px solid '+(n<=shIdx?shColors[shIdx]:'var(--border-md)')+';background:'+(n<=shIdx?shColors[shIdx]+'22':'transparent')+';display:flex;align-items:center;justify-content:center;font-size:10px;font-weight:500;color:'+(n<=shIdx?shColors[shIdx]:'var(--text3)')+';">'+(n+1)+'</div>' +
+          '<div style="font-size:9px;color:var(--text3);text-align:center;">'+['None','Champ','IT','Exec','Full'][n]+'</div>' +
+        '</div>'
+      ).join('') +
+      '</div>' +
+      '<div style="font-size:12px;font-weight:500;margin-bottom:2px;">'+shLabels[shIdx]+'</div>' +
+      '<div style="font-size:11px;color:var(--amber);">Next: '+shNext[shIdx]+'</div>' +
+    '</div></div>';
+
+  // Review progress
+  html += '<div class="msec"><div class="msec-title">Review progress (minimum: 25)</div>' +
+    '<div style="background:var(--bg);border-radius:var(--r);padding:0.75rem 1rem;">' +
+      '<div style="display:flex;align-items:center;gap:10px;margin-bottom:6px;">' +
+        '<div class="progbg" style="flex:1;height:10px;border-radius:5px;">' +
+          '<div class="progfill" style="width:'+Math.round(revPct*100)+'%;background:'+revCol+';height:100%;border-radius:5px;"></div>' +
+        '</div>' +
+        '<span style="font-family:var(--mono);font-size:13px;font-weight:500;color:'+revCol+';">'+a.reviewCount+'/25</span>' +
+      '</div>' +
+      '<div style="font-size:11px;color:var(--text2);">'+(a.reviewCount>=25?'Minimum threshold met ✓':a.reviewCount>=10?'On track — push for more reviews':'Below minimum — launch campaign urgently')+'</div>' +
+    '</div></div>';
+
+  // 3-stage checklist
+  html += '<div class="msec"><div class="msec-title">3-stage journey checklist</div><div class="timeline">';
+  STAGE_DEFS.forEach(stageDef => {
+    const stageCats = CATS.filter(c => stageDef.cats.includes(c.id));
+    const isPast    = a.stage > stageDef.num;
+    const isCurrent = a.stage === stageDef.num;
+    const isFuture  = a.stage < stageDef.num;
+    html += '<div class="tl-stage">' +
+      '<div class="tl-header" style="background:'+stageDef.bgcol+';color:'+stageDef.col+';">' +
+        '<span style="font-family:var(--mono);font-size:11px;background:'+stageDef.col+';color:#fff;padding:2px 8px;border-radius:4px;">'+stageDef.label+'</span>' +
+        (isPast ? '<span style="font-size:11px;margin-left:auto;">Complete</span>' : '') +
+        (isCurrent ? '<span style="font-size:11px;margin-left:auto;font-weight:600;">Current stage</span>' : '') +
+        (isFuture ? '<span style="font-size:11px;margin-left:auto;color:var(--text3);">Upcoming</span>' : '') +
+      '</div><div class="tl-items">';
+    stageCats.forEach(cat => {
+      const catIdx = CATS.indexOf(cat);
+      const score  = a.scores[catIdx];
+      cat.signals.forEach(sig => {
+        let cls = 'future', txt = '';
+        if (isPast) { cls = 'done'; txt = '✓'; }
+        else if (isCurrent) {
+          if (score >= 65) { cls = 'done'; txt = '✓'; }
+          else if (score >= 35) { cls = 'pending'; }
+          else { cls = 'missing'; }
+        }
+        if (sig.label.includes('CRM integration live'))  { cls = a.crmLive ? 'done' : 'missing'; txt = a.crmLive ? '✓' : ''; }
+        if (sig.label.includes('25 reviews'))             { cls = a.reviewCount >= 25 ? 'done' : a.reviewCount >= 10 ? 'pending' : 'missing'; txt = a.reviewCount >= 25 ? '✓' : ''; }
+        if (sig.label.includes('Champion identified'))    { cls = a.shMap >= 1 ? 'done' : 'missing'; txt = a.shMap >= 1 ? '✓' : ''; }
+        if (sig.label.includes('IT lead'))                { cls = a.shMap >= 2 ? 'done' : 'missing'; txt = a.shMap >= 2 ? '✓' : ''; }
+        if (sig.label.includes('stakeholder map'))        { cls = a.shMap >= 4 ? 'done' : a.shMap >= 2 ? 'pending' : 'missing'; txt = a.shMap >= 4 ? '✓' : ''; }
+        if (sig.label.includes('sponsor re-confirmed'))  { cls = a.shMap >= 3 ? 'done' : 'pending'; txt = a.shMap >= 3 ? '✓' : ''; }
+        if (sig.label.includes('Live campaign'))          { cls = a.campaignLive ? 'done' : 'future'; txt = a.campaignLive ? '✓' : ''; }
+        if (sig.label.includes('use case agreed'))        { cls = a.useCases >= 1 ? 'done' : 'missing'; txt = a.useCases >= 1 ? '✓' : ''; }
+        if (sig.label.includes('Sentiment') && sig.label.includes('3')) { cls = a.sentiment >= 3 ? 'done' : 'missing'; txt = a.sentiment >= 3 ? '✓' : ''; }
+        if (sig.label.includes('Sentiment') && sig.label.includes('4')) { cls = a.sentiment >= 4 ? 'done' : a.sentiment >= 3 ? 'pending' : 'missing'; txt = a.sentiment >= 4 ? '✓' : ''; }
+        html += '<div class="tl-item">' +
+          '<span class="tl-check '+cls+'">'+txt+'</span>' +
+          '<span>'+sig.label+'</span>' +
+          '<span class="tl-day'+(sig.hot?' critical':'')+'">'+( sig.day===0?'ongoing':'d'+sig.day)+(sig.hot?' ⚡':'')+'</span>' +
+        '</div>';
+      });
+    });
+    html += '</div></div>';
+  });
+  html += '</div></div>';
+
+  // Category scores
+  html += '<div class="msec"><div class="msec-title">Category scores</div>' +
+    CATS.map((cat, i) => {
+      const s = a.scores[i];
+      const isActive = a.stage === cat.stage;
+      return '<div style="display:flex;align-items:center;gap:10px;padding:6px 0;border-bottom:0.5px solid var(--border);font-size:12px;opacity:'+(isActive?'1':'0.45')+'">' +
+        '<span style="width:7px;height:7px;border-radius:50%;background:'+cat.color+';flex-shrink:0;"></span>' +
+        '<span style="flex:1;">'+cat.label+' <span style="font-size:10px;color:var(--text3);">Stage '+cat.stage+'</span></span>' +
+        '<div class="prog" style="min-width:100px;"><div class="progbg"><div class="progfill" style="width:'+s+'%;background:'+barCol(s)+';"></div></div><span class="progval" style="color:'+barCol(s)+';">'+s+'</span></div>' +
+      '</div>';
+    }).join('') +
+  '</div>';
+
+  // Account details footer
+  html += '<div style="padding:0.75rem 1rem;background:var(--bg);border-radius:var(--r);font-size:11px;color:var(--text2);display:flex;flex-wrap:wrap;gap:14px;">' +
+    '<span>Value: <strong>£'+a.value+'k</strong></span>' +
+    '<span>Logins/week: <strong>'+a.logins+'</strong></span>' +
+    '<span>Use cases: <strong>'+a.useCases+'</strong></span>' +
+    '<span>Sentiment: <strong>'+a.sentiment+'/5</strong></span>' +
+    '<span>Campaign live: <strong>'+(a.campaignLive?'Yes':'No')+'</strong></span>' +
+    '<span>CSM: <strong>'+a.csm+'</strong></span>' +
+  '</div>';
+
+  html += techIssuesHTML(a);
+
+  document.getElementById('m-body').innerHTML = html;
+  document.getElementById('overlay').classList.add('open');
+}
+
+function closeModal(){ document.getElementById('overlay').classList.remove('open'); }
+function maybeClose(e){ if(e.target===document.getElementById('overlay')) closeModal(); }
+
+// ─── NAV ──────────────────────────────────────────────────────────────────────
+function nav(p){
+  document.querySelectorAll('.page').forEach(x=>x.classList.remove('active'));
+  document.querySelectorAll('.nav-item').forEach(x=>x.classList.remove('active'));
+  document.getElementById('page-'+p).classList.add('active');
+  const btn = document.querySelector('[onclick="nav(\''+p+'\')"]');
+  if(btn) btn.classList.add('active');
+  if(p==='agenda')   renderAgenda();
+  if(p==='priority') renderPriority();
+  if(p==='accounts') renderAccounts();
+  if(p==='stages')   renderStages();
+  if(p==='weights')  renderWeights();
+}
+
+// ─── INIT ─────────────────────────────────────────────────────────────────────
+renderAgenda();
+</script>
+</body>
+</html>
